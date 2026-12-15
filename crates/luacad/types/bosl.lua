@@ -1487,48 +1487,56 @@ function bosl.ball_screw_rod(d, l, pitch, left_handed, bevel, bevel1, bevel2, bl
 function bosl.bent_cutout_mask(r, thickness, path, radius, d, convexity) end
 
 ---@class bosl.bevel_gear.args
----@field [1] any `circ_pitch`
----@field [2] any `teeth`
----@field [3] any `thickness`
----@field [4] any `shaft_diam`
----@field [5] any `hide`
----@field [6] any `pressure_angle`
----@field [7] any `clearance`
----@field [8] any `backlash`
----@field [9] any `slices`
----@field [10] any `mod`
----@field [11] any `diam_pitch`
----@field [12] any `gear_spin`
----@field [13] any `anchor`
----@field [14] any `spin`
----@field [15] any `orient`
----@field [16] any `fn`
----@field [17] any `backing`
----@field [18] any `face_width`
----@field [19] any `mate_teeth`
----@field [20] any `spiral`
----@field [21] any `bottom`
----@field circ_pitch? any The circular pitch, the distance between teeth centers around the pitch circle.
+---@field [1] any `teeth`
+---@field [2] any `mate_teeth`
+---@field [3] any `shaft_angle`
+---@field [4] any `bottom`
+---@field [5] any `backing`
+---@field [6] any `thickness`
+---@field [7] any `cone_backing`
+---@field [8] any `face_width`
+---@field [9] any `shaft_diam`
+---@field [10] any `pressure_angle`
+---@field [11] any `clearance`
+---@field [12] any `backlash`
+---@field [13] any `cutter_radius`
+---@field [14] any `spiral`
+---@field [15] any `right_handed`
+---@field [16] any `slices`
+---@field [17] any `pitch`
+---@field [18] any `diam_pitch`
+---@field [19] any `circ_pitch`
+---@field [20] any `mod`
+---@field [21] any `anchor`
+---@field [22] any `spin`
+---@field [23] any `gear_spin`
+---@field [24] any `orient`
+---@field [25] any `drive_angle`
 ---@field teeth? any Number of teeth on the gear
+---@field mate_teeth? any Number of teeth on the gear that will mate to this gear
+---@field shaft_angle? any Angle between the shafts of the two gears.  Default: 90
+---@field bottom? any Distance from bevel gear's pitch base to the bottom of the bevel gear.  (Alternative to backing or thickness)
+---@field backing? any Distance from bottom of bevel gear to bottom corner of teeth (Alternative to bottom or thickness).  Default: 0 if the gear is thick enough (see above)
 ---@field thickness? any Thickness of bevel gear at the center, where there are no teeth.  (Alternative to backing or bottom).
+---@field cone_backing? any If true backing extends conical shape of the gear; otherwise backing is an attached cylinder.  Default: true
+---@field face_width? any Width of teeth.  Default: minimum of one third the cone distance and 10*module
 ---@field shaft_diam? any Diameter of the hole in the center, or zero for no hole.  (Module only.)  Default: 0
----@field hide? any Number of teeth to delete to make this only a fraction of a circle.  Default: 0
 ---@field pressure_angle? any Controls how straight or bulged the tooth sides are. In degrees. Default: 20
 ---@field clearance? any Clearance gap at the bottom of the inter-tooth valleys.  Default: module/4
 ---@field backlash? any Gap between two meshing teeth, in the direction along the circumference of the pitch circle.  Default: 0
+---@field cutter_radius? any Radius of spiral arc for teeth.  If 0, then gear will have straight teeth.  Default: face_width/2/cos(spiral)
+---@field spiral? any The base angle for spiral teeth.  If zero the teeth will be zerol or straight.  Default: 35
+---@field right_handed? any If true, the gear returned will have a right-handed teeth.  Default: false
 ---@field slices? any Number of vertical layers to divide gear into.  Useful for refining gears with `spiral`.  Default: 1
----@field mod? any The module of the gear (pitch diameter / teeth)
+---@field pitch? any 
 ---@field diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
----@field gear_spin? any Rotate gear and children around the gear center, regardless of how gear is anchored.  Default: 0
+---@field circ_pitch? any The circular pitch, the distance between teeth centers around the pitch circle.
+---@field mod? any The module of the gear (pitch diameter / teeth)
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: "pitchbase"
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
+---@field gear_spin? any Rotate gear and children around the gear center, regardless of how gear is anchored.  Default: 0
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
----@field backing? any Distance from bottom of bevel gear to bottom corner of teeth (Alternative to bottom or thickness).  Default: 0 if the gear is thick enough (see above)
----@field face_width? any Width of teeth.  Default: minimum of one third the cone distance and 10*module
----@field mate_teeth? any Number of teeth on the gear that will mate to this gear
----@field spiral? any The base angle for spiral teeth.  If zero the teeth will be zerol or straight.  Default: 35
----@field bottom? any Distance from bevel gear's pitch base to the bottom of the bevel gear.  (Alternative to backing or thickness)
+---@field drive_angle? any 
 
 ---Creates a straight, zerol, or spiral bevel gear.
 ---
@@ -1567,30 +1575,34 @@ function bosl.bent_cutout_mask(r, thickness, path, radius, d, convexity) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/gears.scad#functionmodule-bevel_gear)
----@param circ_pitch? any The circular pitch, the distance between teeth centers around the pitch circle.
 ---@param teeth? any Number of teeth on the gear
+---@param mate_teeth? any Number of teeth on the gear that will mate to this gear
+---@param shaft_angle? any Angle between the shafts of the two gears.  Default: 90
+---@param bottom? any Distance from bevel gear's pitch base to the bottom of the bevel gear.  (Alternative to backing or thickness)
+---@param backing? any Distance from bottom of bevel gear to bottom corner of teeth (Alternative to bottom or thickness).  Default: 0 if the gear is thick enough (see above)
 ---@param thickness? any Thickness of bevel gear at the center, where there are no teeth.  (Alternative to backing or bottom).
+---@param cone_backing? any If true backing extends conical shape of the gear; otherwise backing is an attached cylinder.  Default: true
+---@param face_width? any Width of teeth.  Default: minimum of one third the cone distance and 10*module
 ---@param shaft_diam? any Diameter of the hole in the center, or zero for no hole.  (Module only.)  Default: 0
----@param hide? any Number of teeth to delete to make this only a fraction of a circle.  Default: 0
 ---@param pressure_angle? any Controls how straight or bulged the tooth sides are. In degrees. Default: 20
 ---@param clearance? any Clearance gap at the bottom of the inter-tooth valleys.  Default: module/4
 ---@param backlash? any Gap between two meshing teeth, in the direction along the circumference of the pitch circle.  Default: 0
+---@param cutter_radius? any Radius of spiral arc for teeth.  If 0, then gear will have straight teeth.  Default: face_width/2/cos(spiral)
+---@param spiral? any The base angle for spiral teeth.  If zero the teeth will be zerol or straight.  Default: 35
+---@param right_handed? any If true, the gear returned will have a right-handed teeth.  Default: false
 ---@param slices? any Number of vertical layers to divide gear into.  Useful for refining gears with `spiral`.  Default: 1
----@param mod? any The module of the gear (pitch diameter / teeth)
+---@param pitch? any 
 ---@param diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
----@param gear_spin? any Rotate gear and children around the gear center, regardless of how gear is anchored.  Default: 0
+---@param circ_pitch? any The circular pitch, the distance between teeth centers around the pitch circle.
+---@param mod? any The module of the gear (pitch diameter / teeth)
 ---@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: "pitchbase"
 ---@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
+---@param gear_spin? any Rotate gear and children around the gear center, regardless of how gear is anchored.  Default: 0
 ---@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@param backing? any Distance from bottom of bevel gear to bottom corner of teeth (Alternative to bottom or thickness).  Default: 0 if the gear is thick enough (see above)
----@param face_width? any Width of teeth.  Default: minimum of one third the cone distance and 10*module
----@param mate_teeth? any Number of teeth on the gear that will mate to this gear
----@param spiral? any The base angle for spiral teeth.  If zero the teeth will be zerol or straight.  Default: 35
----@param bottom? any Distance from bevel gear's pitch base to the bottom of the bevel gear.  (Alternative to backing or thickness)
+---@param drive_angle? any 
 ---@overload fun(args: bosl.bevel_gear.args): any
 ---@return any
-function bosl.bevel_gear(circ_pitch, teeth, thickness, shaft_diam, hide, pressure_angle, clearance, backlash, slices, mod, diam_pitch, gear_spin, anchor, spin, orient, fn, backing, face_width, mate_teeth, spiral, bottom) end
+function bosl.bevel_gear(teeth, mate_teeth, shaft_angle, bottom, backing, thickness, cone_backing, face_width, shaft_diam, pressure_angle, clearance, backlash, cutter_radius, spiral, right_handed, slices, pitch, diam_pitch, circ_pitch, mod, anchor, spin, gear_spin, orient, drive_angle) end
 
 ---Returns the pitch cone angle for a bevel gear.
 ---
@@ -3449,36 +3461,40 @@ function bosl.count(n, s, step, reverse) end
 ---@class bosl.crown_gear.args
 ---@field [1] any `circ_pitch`
 ---@field [2] any `teeth`
----@field [3] any `thickness`
----@field [4] any `pressure_angle`
----@field [5] any `clearance`
----@field [6] any `backlash`
----@field [7] any `slices`
----@field [8] any `mod`
----@field [9] any `diam_pitch`
----@field [10] any `anchor`
----@field [11] any `spin`
----@field [12] any `orient`
----@field [13] any `fn`
----@field [14] any `backing`
----@field [15] any `face_width`
----@field [16] any `bottom`
+---@field [3] any `backing`
+---@field [4] any `face_width`
+---@field [5] any `pressure_angle`
+---@field [6] any `clearance`
+---@field [7] any `backlash`
+---@field [8] any `profile_shift`
+---@field [9] any `slices`
+---@field [10] any `bottom`
+---@field [11] any `thickness`
+---@field [12] any `diam_pitch`
+---@field [13] any `pitch`
+---@field [14] any `mod`
+---@field [15] any `gear_spin`
+---@field [16] any `anchor`
+---@field [17] any `spin`
+---@field [18] any `orient`
 ---@field circ_pitch? any The circular pitch, the distance between teeth centers around the pitch circle.  Default: 5
 ---@field teeth? any Total number of teeth around the entire perimeter.  Default: 20
----@field thickness? any Distance from base of crown gear to tips of teeth (alternative to bottom and backing).
+---@field backing? any Distance from base of crown gear to roots of teeth (alternative to bottom and thickness).
+---@field face_width? any Width of the toothed surface, from inside radius to outside.  Default: 5
 ---@field pressure_angle? any Controls how straight or bulged the tooth sides are. In degrees. Default: 20
 ---@field clearance? any Clearance gap at the bottom of the inter-tooth valleys.  Default: module/4
 ---@field backlash? any Gap between two meshing teeth, in the direction along the circumference of the pitch circle.  Default: 0
+---@field profile_shift? any 
 ---@field slices? any Number of vertical layers to divide gear into.  Useful for refining gears with `spiral`.  Default: 1
----@field mod? any The module of the gear (pitch diameter / teeth)
+---@field bottom? any Distance from crown's pitch plane (Z=0) to the bottom of the crown gear.  (Alternative to backing or thickness)
+---@field thickness? any Distance from base of crown gear to tips of teeth (alternative to bottom and backing).
 ---@field diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
+---@field pitch? any 
+---@field mod? any The module of the gear (pitch diameter / teeth)
+---@field gear_spin? any 
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
----@field backing? any Distance from base of crown gear to roots of teeth (alternative to bottom and thickness).
----@field face_width? any Width of the toothed surface, from inside radius to outside.  Default: 5
----@field bottom? any Distance from crown's pitch plane (Z=0) to the bottom of the crown gear.  (Alternative to backing or thickness)
 
 ---Creates a crown gear that can mesh with a spur gear.
 ---
@@ -3504,23 +3520,25 @@ function bosl.count(n, s, step, reverse) end
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/gears.scad#functionmodule-crown_gear)
 ---@param circ_pitch? any The circular pitch, the distance between teeth centers around the pitch circle.  Default: 5
 ---@param teeth? any Total number of teeth around the entire perimeter.  Default: 20
----@param thickness? any Distance from base of crown gear to tips of teeth (alternative to bottom and backing).
+---@param backing? any Distance from base of crown gear to roots of teeth (alternative to bottom and thickness).
+---@param face_width? any Width of the toothed surface, from inside radius to outside.  Default: 5
 ---@param pressure_angle? any Controls how straight or bulged the tooth sides are. In degrees. Default: 20
 ---@param clearance? any Clearance gap at the bottom of the inter-tooth valleys.  Default: module/4
 ---@param backlash? any Gap between two meshing teeth, in the direction along the circumference of the pitch circle.  Default: 0
+---@param profile_shift? any 
 ---@param slices? any Number of vertical layers to divide gear into.  Useful for refining gears with `spiral`.  Default: 1
----@param mod? any The module of the gear (pitch diameter / teeth)
+---@param bottom? any Distance from crown's pitch plane (Z=0) to the bottom of the crown gear.  (Alternative to backing or thickness)
+---@param thickness? any Distance from base of crown gear to tips of teeth (alternative to bottom and backing).
 ---@param diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
+---@param pitch? any 
+---@param mod? any The module of the gear (pitch diameter / teeth)
+---@param gear_spin? any 
 ---@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@param backing? any Distance from base of crown gear to roots of teeth (alternative to bottom and thickness).
----@param face_width? any Width of the toothed surface, from inside radius to outside.  Default: 5
----@param bottom? any Distance from crown's pitch plane (Z=0) to the bottom of the crown gear.  (Alternative to backing or thickness)
 ---@overload fun(args: bosl.crown_gear.args): any
 ---@return any
-function bosl.crown_gear(circ_pitch, teeth, thickness, pressure_angle, clearance, backlash, slices, mod, diam_pitch, anchor, spin, orient, fn, backing, face_width, bottom) end
+function bosl.crown_gear(circ_pitch, teeth, backing, face_width, pressure_angle, clearance, backlash, profile_shift, slices, bottom, thickness, diam_pitch, pitch, mod, gear_spin, anchor, spin, orient) end
 
 ---@class bosl.cube.args
 ---@field [1] any `size`
@@ -5091,29 +5109,37 @@ function bosl.ellipse(args) end
 
 ---@class bosl.enveloping_worm.args
 ---@field [1] any `circ_pitch`
----@field [2] any `pressure_angle`
----@field [3] any `mod`
----@field [4] any `diam_pitch`
----@field [5] any `anchor`
----@field [6] any `spin`
----@field [7] any `orient`
----@field [8] any `fn`
----@field [9] any `mate_teeth`
----@field [10] any `starts`
----@field [11] any `d`
----@field [12] any `left_handed`
+---@field [2] any `mate_teeth`
+---@field [3] any `d`
+---@field [4] any `left_handed`
+---@field [5] any `starts`
+---@field [6] any `arc`
+---@field [7] any `pressure_angle`
+---@field [8] any `gear_spin`
+---@field [9] any `rounding`
+---@field [10] any `taper`
+---@field [11] any `diam_pitch`
+---@field [12] any `mod`
+---@field [13] any `pitch`
+---@field [14] any `anchor`
+---@field [15] any `spin`
+---@field [16] any `orient`
 ---@field circ_pitch? any The circular pitch, the distance between teeth centers around the pitch circle.  Default: 5
+---@field mate_teeth? any The number of teeth in the mated worm gear.
+---@field d? any The pitch diameter of the worm at its middle.
+---@field left_handed? any If true, the gear returned will have a left-handed spiral.  Default: false
+---@field starts? any The number of lead starts.  Default: 1
+---@field arc? any Arc angle of the mated worm gear to envelop.  Default: `2 * pressure_angle`
 ---@field pressure_angle? any Controls how straight or bulged the tooth sides are. In degrees. Default: 20
----@field mod? any The module of the gear (pitch diameter / teeth)
+---@field gear_spin? any 
+---@field rounding? any 
+---@field taper? any 
 ---@field diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
+---@field mod? any The module of the gear (pitch diameter / teeth)
+---@field pitch? any 
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
----@field mate_teeth? any The number of teeth in the mated worm gear.
----@field starts? any The number of lead starts.  Default: 1
----@field d? any The pitch diameter of the worm at its middle.
----@field left_handed? any If true, the gear returned will have a left-handed spiral.  Default: false
 
 ---Creates a double-enveloping worm that will mate with a worm gear.
 ---
@@ -5131,20 +5157,24 @@ function bosl.ellipse(args) end
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/gears.scad#functionmodule-enveloping_worm)
 ---@param circ_pitch? any The circular pitch, the distance between teeth centers around the pitch circle.  Default: 5
+---@param mate_teeth? any The number of teeth in the mated worm gear.
+---@param d? any The pitch diameter of the worm at its middle.
+---@param left_handed? any If true, the gear returned will have a left-handed spiral.  Default: false
+---@param starts? any The number of lead starts.  Default: 1
+---@param arc? any Arc angle of the mated worm gear to envelop.  Default: `2 * pressure_angle`
 ---@param pressure_angle? any Controls how straight or bulged the tooth sides are. In degrees. Default: 20
----@param mod? any The module of the gear (pitch diameter / teeth)
+---@param gear_spin? any 
+---@param rounding? any 
+---@param taper? any 
 ---@param diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
+---@param mod? any The module of the gear (pitch diameter / teeth)
+---@param pitch? any 
 ---@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@param mate_teeth? any The number of teeth in the mated worm gear.
----@param starts? any The number of lead starts.  Default: 1
----@param d? any The pitch diameter of the worm at its middle.
----@param left_handed? any If true, the gear returned will have a left-handed spiral.  Default: false
 ---@overload fun(args: bosl.enveloping_worm.args): any
 ---@return any
-function bosl.enveloping_worm(circ_pitch, pressure_angle, mod, diam_pitch, anchor, spin, orient, fn, mate_teeth, starts, d, left_handed) end
+function bosl.enveloping_worm(circ_pitch, mate_teeth, d, left_handed, starts, arc, pressure_angle, gear_spin, rounding, taper, diam_pitch, mod, pitch, anchor, spin, orient) end
 
 ---@class bosl.exclusive_or.args
 ---@field [1] any `regions`
@@ -5847,13 +5877,15 @@ function bosl.gcd(a, b) end
 ---@param helical? any The value of the helical angle (from vertical) of the teeth on the two gears (either sign).  Default: 0
 ---@param profile_shift1? any Profile shift factor x for the first gear.  Default: 0
 ---@param profile_shift2? any Profile shift factor x for the second gear.  Default: 0
----@param pressure_angle? any The pressure angle of the gear.
----@param mod? any The module of the gear (pitch diameter / teeth)
----@param circ_pitch? any The circular pitch, the distance between teeth centers around the pitch circle.
----@param diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
+---@param internal1? any first gear is an internal (ring) gear.  Default: false
+---@param internal2? any second gear is an internal (ring) gear.  Default: false
 ---@param backlash? any Add extra space to produce a total of 2*backlash between the two gears.
+---@param pressure_angle? any The pressure angle of the gear.
+---@param diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
+---@param circ_pitch? any The circular pitch, the distance between teeth centers around the pitch circle.
+---@param mod? any The module of the gear (pitch diameter / teeth)
 ---@return any
-function bosl.gear_dist(teeth1, teeth2, helical, profile_shift1, profile_shift2, pressure_angle, mod, circ_pitch, diam_pitch, backlash) end
+function bosl.gear_dist(teeth1, teeth2, helical, profile_shift1, profile_shift2, internal1, internal2, backlash, pressure_angle, diam_pitch, circ_pitch, mod) end
 
 ---Returns the distance between two helical gear centers with skew axes.
 ---
@@ -5868,6 +5900,7 @@ function bosl.gear_dist(teeth1, teeth2, helical, profile_shift1, profile_shift2,
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/gears.scad#function-gear_dist_skew)
 ---@param teeth1? any Total number of teeth in the first gear.  If given 0, we assume this is a rack or worm.
 ---@param teeth2? any Total number of teeth in the second gear.  If given 0, we assume this is a rack or worm.
+---@param helical1? any The helical angle (from vertical) of the teeth on the first gear.
 ---@param profile_shift1? any Profile shift factor x for the first gear.  Default: "auto"
 ---@param profile_shift2? any Profile shift factor x for the second gear.  Default: "auto"
 ---@param pressure_angle? any The pressure angle of the gear.
@@ -5875,9 +5908,8 @@ function bosl.gear_dist(teeth1, teeth2, helical, profile_shift1, profile_shift2,
 ---@param circ_pitch? any The circular pitch, the distance between teeth centers around the pitch circle.
 ---@param diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
 ---@param backlash? any Add extra space to produce a total of 2*backlash between the two gears.
----@param helical1? any The helical angle (from vertical) of the teeth on the first gear.
 ---@return any
-function bosl.gear_dist_skew(teeth1, teeth2, profile_shift1, profile_shift2, pressure_angle, mod, circ_pitch, diam_pitch, backlash, helical1) end
+function bosl.gear_dist_skew(teeth1, teeth2, helical1, profile_shift1, profile_shift2, pressure_angle, mod, circ_pitch, diam_pitch, backlash) end
 
 ---Returns the tip shortening parameter for profile shifted parallel axis gears.
 ---
@@ -5918,12 +5950,12 @@ function bosl.gear_shorten(teeth1, teeth2, helical, profile_shift1, profile_shif
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/gears.scad#function-gear_shorten_skew)
 ---@param teeth1? any Total number of teeth in the first gear.  If given 0, we assume this is a rack or worm.
 ---@param teeth2? any Total number of teeth in the second gear.  If given 0, we assume this is a rack or worm.
+---@param helical1? any The helical angle (from vertical) of the teeth on the first gear.
 ---@param profile_shift1? any Profile shift factor x for the first gear.  Default: "auto"
 ---@param profile_shift2? any Profile shift factor x for the second gear.  Default: "auto"
 ---@param pressure_angle? any The pressure angle of the gear.
----@param helical1? any The helical angle (from vertical) of the teeth on the first gear.
 ---@return any
-function bosl.gear_shorten_skew(teeth1, teeth2, profile_shift1, profile_shift2, pressure_angle, helical1) end
+function bosl.gear_shorten_skew(teeth1, teeth2, helical1, profile_shift1, profile_shift2, pressure_angle) end
 
 ---Returns corrected skew angle between two profile shifted helical gears.
 ---
@@ -5939,12 +5971,12 @@ function bosl.gear_shorten_skew(teeth1, teeth2, profile_shift1, profile_shift2, 
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/gears.scad#function-gear_skew_angle)
 ---@param teeth1? any Total number of teeth in the first gear.  If given 0, we assume this is a rack or worm.
 ---@param teeth2? any Total number of teeth in the second gear.  If given 0, we assume this is a rack or worm.
+---@param helical1? any The helical angle (from vertical) of the teeth on the first gear.
 ---@param profile_shift1? any Profile shift factor x for the first gear.  Default: "auto"
 ---@param profile_shift2? any Profile shift factor x for the second gear.  Default: "auto"
 ---@param pressure_angle? any The pressure angle of the gear.
----@param helical1? any The helical angle (from vertical) of the teeth on the first gear.
 ---@return any
-function bosl.gear_skew_angle(teeth1, teeth2, profile_shift1, profile_shift2, pressure_angle, helical1) end
+function bosl.gear_skew_angle(teeth1, teeth2, helical1, profile_shift1, profile_shift2, pressure_angle) end
 
 ---@class bosl.generic_airplane.args
 ---@field [1] any `s`
@@ -13495,20 +13527,16 @@ function bosl.outer_product(u, v) end
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/gears.scad#function-outer_radius)
 ---@param circ_pitch? any The circular pitch, the distance between teeth centers around the pitch circle.
 ---@param teeth? any The number of teeth on the gear.
----@param pressure_angle? any Pressure angle.  Default: 20
 ---@param clearance? any If given, sets the clearance between meshing teeth.  Default: module/4
----@param helical? any The helical angle (from vertical) of the teeth on the gear.  Default: 0
 ---@param internal? any If true, calculate for an internal gear.
+---@param helical? any The helical angle (from vertical) of the teeth on the gear.  Default: 0
 ---@param profile_shift? any Profile shift factor x.  Default: "auto"
+---@param pressure_angle? any Pressure angle.  Default: 20
 ---@param shorten? any Shortening factor, needed to maintain clearance with profile shifting.  Default: 0
 ---@param mod? any The module of the gear (pitch diameter / teeth)
 ---@param diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
----@param anchor? any 
----@param spin? any 
----@param orient? any 
----@param fn? any 
 ---@return any
-function bosl.outer_radius(circ_pitch, teeth, pressure_angle, clearance, helical, internal, profile_shift, shorten, mod, diam_pitch, anchor, spin, orient, fn) end
+function bosl.outer_radius(circ_pitch, teeth, clearance, internal, helical, profile_shift, pressure_angle, shorten, mod, diam_pitch) end
 
 ---@class bosl.ovoid_spread.args
 ---@field [1] any `n`
@@ -14930,17 +14958,27 @@ function bosl.plane_offset(plane) end
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/gears.scad#function-planetary_gears)
 ---@param circ_pitch? any distance between teeth centers around the pitch circle.
+---@param sun_teeth? any 
+---@param ring_teeth? any 
+---@param n? any Number of planetary gears
+---@param thickness? any 
+---@param backing? any 
+---@param pressure_angle? any 
+---@param clearance? any 
+---@param backlash? any 
 ---@param helical? any create gears with specified helical angle.  Default: 0
+---@param slices? any 
+---@param profile_shift? any 
 ---@param mod? any The module of the gear, pitch diameter divided by tooth count.
+---@param pitch? any 
 ---@param diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
----@param gear_spin? any rotate the driven gear by this number of degrees.  Default:0
+---@param h? any 
+---@param height? any 
 ---@param anchor? any 
 ---@param spin? any 
 ---@param orient? any 
----@param fn? any 
----@param n? any Number of planetary gears
 ---@return any
-function bosl.planetary_gears(circ_pitch, helical, mod, diam_pitch, gear_spin, anchor, spin, orient, fn, n) end
+function bosl.planetary_gears(circ_pitch, sun_teeth, ring_teeth, n, thickness, backing, pressure_angle, clearance, backlash, helical, slices, profile_shift, mod, pitch, diam_pitch, h, height, anchor, spin, orient) end
 
 ---Convert a vector to 2D.
 ---
@@ -15665,40 +15703,48 @@ function bosl.quantup(x, y) end
 function bosl.rabbit_clip(length, width, thickness, depth, compression, anchor, spin, orient, fn) end
 
 ---@class bosl.rack.args
----@field [1] any `teeth`
----@field [2] any `thickness`
----@field [3] any `pressure_angle`
----@field [4] any `clearance`
----@field [5] any `backlash`
----@field [6] any `helical`
----@field [7] any `profile_shift`
----@field [8] any `mod`
----@field [9] any `pitch`
----@field [10] any `diam_pitch`
----@field [11] any `anchor`
----@field [12] any `spin`
----@field [13] any `orient`
----@field [14] any `fn`
----@field [15] any `backing`
----@field [16] any `width`
----@field [17] any `bottom`
+---@field [1] any `pitch`
+---@field [2] any `teeth`
+---@field [3] any `thickness`
+---@field [4] any `backing`
+---@field [5] any `width`
+---@field [6] any `bottom`
+---@field [7] any `pressure_angle`
+---@field [8] any `backlash`
+---@field [9] any `clearance`
+---@field [10] any `helical`
+---@field [11] any `herringbone`
+---@field [12] any `profile_shift`
+---@field [13] any `gear_travel`
+---@field [14] any `circ_pitch`
+---@field [15] any `diam_pitch`
+---@field [16] any `mod`
+---@field [17] any `anchor`
+---@field [18] any `spin`
+---@field [19] any `orient`
+---@field [20] any `h`
+---@field [21] any `height`
+---@field pitch? any The pitch, or distance between teeth centers along the rack. Matches up with circular pitch on a spur gear.  Default: 5
 ---@field teeth? any Total number of teeth along the rack.  Default: 20
 ---@field thickness? any Thickness of rack.  Default: 5
----@field pressure_angle? any Controls how straight or bulged the tooth sides are. In degrees.  Default: 20
----@field clearance? any Clearance gap at the bottom of the inter-tooth valleys.  Default: module/4
----@field backlash? any Gap between two meshing teeth, in the direction along the circumference of the pitch circle.  Default: 0
----@field helical? any The angle of the rack teeth away from perpendicular to the rack length.  Used to match helical spur gear pinions.  Default: 0
----@field profile_shift? any Profile shift factor x.  Default: 0
----@field mod? any The module of the gear (pitch diameter / teeth)
----@field pitch? any The pitch, or distance between teeth centers along the rack. Matches up with circular pitch on a spur gear.  Default: 5
----@field diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
----@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
 ---@field backing? any Distance from bottom of rack to the roots of the rack's teeth.  (Alternative to bottom or width.)  Default: height of rack teeth
 ---@field width? any Distance from base of rack to tips of teeth (alternative to bottom and backing).
 ---@field bottom? any Distance from rack's pitch line (the x-axis) to the bottom of the rack.  (Alternative to backing or width)
+---@field pressure_angle? any Controls how straight or bulged the tooth sides are. In degrees.  Default: 20
+---@field backlash? any Gap between two meshing teeth, in the direction along the circumference of the pitch circle.  Default: 0
+---@field clearance? any Clearance gap at the bottom of the inter-tooth valleys.  Default: module/4
+---@field helical? any The angle of the rack teeth away from perpendicular to the rack length.  Used to match helical spur gear pinions.  Default: 0
+---@field herringbone? any If true, and helical is set, creates a herringbone rack.
+---@field profile_shift? any Profile shift factor x.  Default: 0
+---@field gear_travel? any 
+---@field circ_pitch? any 
+---@field diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
+---@field mod? any The module of the gear (pitch diameter / teeth)
+---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
+---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
+---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
+---@field h? any 
+---@field height? any 
 
 ---Creates a straight or helical gear rack.
 ---
@@ -15726,60 +15772,66 @@ function bosl.rabbit_clip(length, width, thickness, depth, compression, anchor, 
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/gears.scad#functionmodule-rack)
+---@param pitch? any The pitch, or distance between teeth centers along the rack. Matches up with circular pitch on a spur gear.  Default: 5
 ---@param teeth? any Total number of teeth along the rack.  Default: 20
 ---@param thickness? any Thickness of rack.  Default: 5
----@param pressure_angle? any Controls how straight or bulged the tooth sides are. In degrees.  Default: 20
----@param clearance? any Clearance gap at the bottom of the inter-tooth valleys.  Default: module/4
----@param backlash? any Gap between two meshing teeth, in the direction along the circumference of the pitch circle.  Default: 0
----@param helical? any The angle of the rack teeth away from perpendicular to the rack length.  Used to match helical spur gear pinions.  Default: 0
----@param profile_shift? any Profile shift factor x.  Default: 0
----@param mod? any The module of the gear (pitch diameter / teeth)
----@param pitch? any The pitch, or distance between teeth centers along the rack. Matches up with circular pitch on a spur gear.  Default: 5
----@param diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
 ---@param backing? any Distance from bottom of rack to the roots of the rack's teeth.  (Alternative to bottom or width.)  Default: height of rack teeth
 ---@param width? any Distance from base of rack to tips of teeth (alternative to bottom and backing).
 ---@param bottom? any Distance from rack's pitch line (the x-axis) to the bottom of the rack.  (Alternative to backing or width)
+---@param pressure_angle? any Controls how straight or bulged the tooth sides are. In degrees.  Default: 20
+---@param backlash? any Gap between two meshing teeth, in the direction along the circumference of the pitch circle.  Default: 0
+---@param clearance? any Clearance gap at the bottom of the inter-tooth valleys.  Default: module/4
+---@param helical? any The angle of the rack teeth away from perpendicular to the rack length.  Used to match helical spur gear pinions.  Default: 0
+---@param herringbone? any If true, and helical is set, creates a herringbone rack.
+---@param profile_shift? any Profile shift factor x.  Default: 0
+---@param gear_travel? any 
+---@param circ_pitch? any 
+---@param diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
+---@param mod? any The module of the gear (pitch diameter / teeth)
+---@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
+---@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
+---@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
+---@param h? any 
+---@param height? any 
 ---@overload fun(args: bosl.rack.args): any
 ---@return any
-function bosl.rack(teeth, thickness, pressure_angle, clearance, backlash, helical, profile_shift, mod, pitch, diam_pitch, anchor, spin, orient, fn, backing, width, bottom) end
+function bosl.rack(pitch, teeth, thickness, backing, width, bottom, pressure_angle, backlash, clearance, helical, herringbone, profile_shift, gear_travel, circ_pitch, diam_pitch, mod, anchor, spin, orient, h, height) end
 
 ---@class bosl.rack2d.args
----@field [1] any `teeth`
----@field [2] any `pressure_angle`
----@field [3] any `clearance`
----@field [4] any `backlash`
----@field [5] any `helical`
----@field [6] any `profile_shift`
----@field [7] any `mod`
----@field [8] any `pitch`
----@field [9] any `diam_pitch`
----@field [10] any `anchor`
----@field [11] any `spin`
----@field [12] any `orient`
----@field [13] any `fn`
----@field [14] any `backing`
----@field [15] any `width`
----@field [16] any `bottom`
----@field teeth? any Total number of teeth along the rack
----@field pressure_angle? any Controls how straight or bulged the tooth sides are. In degrees.
----@field clearance? any Clearance gap at the bottom of the inter-tooth valleys.  Default: module/4
----@field backlash? any Gap between two meshing teeth, in the direction along the circumference of the pitch circle
----@field helical? any The angle of the rack teeth away from perpendicular to the rack length.  Stretches out the tooth shapes.  Used to match helical spur gear pinions.  Default: 0
----@field profile_shift? any Profile shift factor x for tooth shape.  Default: 0
----@field mod? any The module of the gear (pitch diameter / teeth)
+---@field [1] any `pitch`
+---@field [2] any `teeth`
+---@field [3] any `backing`
+---@field [4] any `width`
+---@field [5] any `bottom`
+---@field [6] any `pressure_angle`
+---@field [7] any `backlash`
+---@field [8] any `clearance`
+---@field [9] any `helical`
+---@field [10] any `profile_shift`
+---@field [11] any `gear_travel`
+---@field [12] any `circ_pitch`
+---@field [13] any `diam_pitch`
+---@field [14] any `mod`
+---@field [15] any `rounding`
+---@field [16] any `anchor`
+---@field [17] any `spin`
 ---@field pitch? any The pitch, or distance between teeth centers along the rack. Matches up with circular pitch on a spur gear.  Default: 5
----@field diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
----@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@field orient? any 
----@field fn? any 
+---@field teeth? any Total number of teeth along the rack
 ---@field backing? any Distance from bottom of rack to the roots of the rack's teeth.  (Alternative to bottom or width.)  Default: height of rack teeth
 ---@field width? any Distance from base of rack to tips of teeth (alternative to bottom and backing).
 ---@field bottom? any Distance from rack's pitch line (the x-axis) to the bottom of the rack.  (Alternative to backing or width)
+---@field pressure_angle? any Controls how straight or bulged the tooth sides are. In degrees.
+---@field backlash? any Gap between two meshing teeth, in the direction along the circumference of the pitch circle
+---@field clearance? any Clearance gap at the bottom of the inter-tooth valleys.  Default: module/4
+---@field helical? any The angle of the rack teeth away from perpendicular to the rack length.  Stretches out the tooth shapes.  Used to match helical spur gear pinions.  Default: 0
+---@field profile_shift? any Profile shift factor x for tooth shape.  Default: 0
+---@field gear_travel? any The distance the rack should be moved by linearly.  Default: 0
+---@field circ_pitch? any 
+---@field diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
+---@field mod? any The module of the gear (pitch diameter / teeth)
+---@field rounding? any If true, rack tips and valleys are slightly rounded.  Default: true
+---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
+---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 
 ---Creates a 2D gear rack.
 ---
@@ -15804,25 +15856,26 @@ function bosl.rack(teeth, thickness, pressure_angle, clearance, backlash, helica
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/gears.scad#functionmodule-rack2d)
----@param teeth? any Total number of teeth along the rack
----@param pressure_angle? any Controls how straight or bulged the tooth sides are. In degrees.
----@param clearance? any Clearance gap at the bottom of the inter-tooth valleys.  Default: module/4
----@param backlash? any Gap between two meshing teeth, in the direction along the circumference of the pitch circle
----@param helical? any The angle of the rack teeth away from perpendicular to the rack length.  Stretches out the tooth shapes.  Used to match helical spur gear pinions.  Default: 0
----@param profile_shift? any Profile shift factor x for tooth shape.  Default: 0
----@param mod? any The module of the gear (pitch diameter / teeth)
 ---@param pitch? any The pitch, or distance between teeth centers along the rack. Matches up with circular pitch on a spur gear.  Default: 5
----@param diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any 
----@param fn? any 
+---@param teeth? any Total number of teeth along the rack
 ---@param backing? any Distance from bottom of rack to the roots of the rack's teeth.  (Alternative to bottom or width.)  Default: height of rack teeth
 ---@param width? any Distance from base of rack to tips of teeth (alternative to bottom and backing).
 ---@param bottom? any Distance from rack's pitch line (the x-axis) to the bottom of the rack.  (Alternative to backing or width)
+---@param pressure_angle? any Controls how straight or bulged the tooth sides are. In degrees.
+---@param backlash? any Gap between two meshing teeth, in the direction along the circumference of the pitch circle
+---@param clearance? any Clearance gap at the bottom of the inter-tooth valleys.  Default: module/4
+---@param helical? any The angle of the rack teeth away from perpendicular to the rack length.  Stretches out the tooth shapes.  Used to match helical spur gear pinions.  Default: 0
+---@param profile_shift? any Profile shift factor x for tooth shape.  Default: 0
+---@param gear_travel? any The distance the rack should be moved by linearly.  Default: 0
+---@param circ_pitch? any 
+---@param diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
+---@param mod? any The module of the gear (pitch diameter / teeth)
+---@param rounding? any If true, rack tips and valleys are slightly rounded.  Default: true
+---@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
+---@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@overload fun(args: bosl.rack2d.args): any
 ---@return any
-function bosl.rack2d(teeth, pressure_angle, clearance, backlash, helical, profile_shift, mod, pitch, diam_pitch, anchor, spin, orient, fn, backing, width, bottom) end
+function bosl.rack2d(pitch, teeth, backing, width, bottom, pressure_angle, backlash, clearance, helical, profile_shift, gear_travel, circ_pitch, diam_pitch, mod, rounding, anchor, spin) end
 
 ---@class bosl.rail.args
 ---@field [1] any `h`
@@ -16801,35 +16854,51 @@ function bosl.ring(args) end
 ---@field [1] any `circ_pitch`
 ---@field [2] any `teeth`
 ---@field [3] any `thickness`
----@field [4] any `pressure_angle`
----@field [5] any `clearance`
----@field [6] any `backlash`
----@field [7] any `helical`
+---@field [4] any `backing`
+---@field [5] any `pressure_angle`
+---@field [6] any `helical`
+---@field [7] any `herringbone`
 ---@field [8] any `profile_shift`
----@field [9] any `mod`
----@field [10] any `diam_pitch`
----@field [11] any `anchor`
----@field [12] any `spin`
----@field [13] any `orient`
----@field [14] any `fn`
----@field [15] any `backing`
----@field [16] any `width`
+---@field [9] any `clearance`
+---@field [10] any `backlash`
+---@field [11] any `or`
+---@field [12] any `od`
+---@field [13] any `width`
+---@field [14] any `pitch`
+---@field [15] any `diam_pitch`
+---@field [16] any `mod`
+---@field [17] any `slices`
+---@field [18] any `gear_spin`
+---@field [19] any `anchor`
+---@field [20] any `atype`
+---@field [21] any `spin`
+---@field [22] any `orient`
+---@field [23] any `h`
+---@field [24] any `height`
 ---@field circ_pitch? any The circular pitch, the distance between teeth centers around the pitch circle.
 ---@field teeth? any Total number of teeth around the spur gear.
 ---@field thickness? any Thickness of ring gear
+---@field backing? any The width of the ring gear backing.  Default: height of teeth
 ---@field pressure_angle? any Controls how straight or bulged the tooth sides are. In degrees.
+---@field helical? any The angle of the rack teeth away from perpendicular to the gear axis of rotation.  Stretches out the tooth shapes.  Used to match helical spur gear pinions.  Default: 0
+---@field herringbone? any If true, and helical is set, creates a herringbone gear.
+---@field profile_shift? any Profile shift factor x for tooth profile.  Default: 0
 ---@field clearance? any Gap between top of a tooth on one gear and bottom of valley on a meshing gear (in millimeters)
 ---@field backlash? any Gap between two meshing teeth, in the direction along the circumference of the pitch circle
----@field helical? any The angle of the rack teeth away from perpendicular to the gear axis of rotation.  Stretches out the tooth shapes.  Used to match helical spur gear pinions.  Default: 0
----@field profile_shift? any Profile shift factor x for tooth profile.  Default: 0
----@field mod? any The module of the gear (pitch diameter / teeth)
+---@field ["or"]? any outer radius of the ring
+---@field od? any outer diameter of the ring
+---@field width? any width of the ring, measuring from tips of teeth to outside of ring.
+---@field pitch? any 
 ---@field diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
+---@field mod? any The module of the gear (pitch diameter / teeth)
+---@field slices? any 
+---@field gear_spin? any 
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
+---@field atype? any 
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
----@field backing? any The width of the ring gear backing.  Default: height of teeth
----@field width? any width of the ring, measuring from tips of teeth to outside of ring.
+---@field h? any 
+---@field height? any 
 
 ---Creates a 3D ring gear.
 ---
@@ -16851,54 +16920,70 @@ function bosl.ring(args) end
 ---@param circ_pitch? any The circular pitch, the distance between teeth centers around the pitch circle.
 ---@param teeth? any Total number of teeth around the spur gear.
 ---@param thickness? any Thickness of ring gear
+---@param backing? any The width of the ring gear backing.  Default: height of teeth
 ---@param pressure_angle? any Controls how straight or bulged the tooth sides are. In degrees.
+---@param helical? any The angle of the rack teeth away from perpendicular to the gear axis of rotation.  Stretches out the tooth shapes.  Used to match helical spur gear pinions.  Default: 0
+---@param herringbone? any If true, and helical is set, creates a herringbone gear.
+---@param profile_shift? any Profile shift factor x for tooth profile.  Default: 0
 ---@param clearance? any Gap between top of a tooth on one gear and bottom of valley on a meshing gear (in millimeters)
 ---@param backlash? any Gap between two meshing teeth, in the direction along the circumference of the pitch circle
----@param helical? any The angle of the rack teeth away from perpendicular to the gear axis of rotation.  Stretches out the tooth shapes.  Used to match helical spur gear pinions.  Default: 0
----@param profile_shift? any Profile shift factor x for tooth profile.  Default: 0
----@param mod? any The module of the gear (pitch diameter / teeth)
+---@param or_? any outer radius of the ring
+---@param od? any outer diameter of the ring
+---@param width? any width of the ring, measuring from tips of teeth to outside of ring.
+---@param pitch? any 
 ---@param diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
+---@param mod? any The module of the gear (pitch diameter / teeth)
+---@param slices? any 
+---@param gear_spin? any 
 ---@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
+---@param atype? any 
 ---@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@param backing? any The width of the ring gear backing.  Default: height of teeth
----@param width? any width of the ring, measuring from tips of teeth to outside of ring.
+---@param h? any 
+---@param height? any 
 ---@overload fun(args: bosl.ring_gear.args): luacad.Shape
 ---@return luacad.Shape
-function bosl.ring_gear(circ_pitch, teeth, thickness, pressure_angle, clearance, backlash, helical, profile_shift, mod, diam_pitch, anchor, spin, orient, fn, backing, width) end
+function bosl.ring_gear(circ_pitch, teeth, thickness, backing, pressure_angle, helical, herringbone, profile_shift, clearance, backlash, or_, od, width, pitch, diam_pitch, mod, slices, gear_spin, anchor, atype, spin, orient, h, height) end
 
 ---@class bosl.ring_gear2d.args
 ---@field [1] any `circ_pitch`
 ---@field [2] any `teeth`
----@field [3] any `pressure_angle`
----@field [4] any `clearance`
----@field [5] any `backlash`
----@field [6] any `helical`
----@field [7] any `profile_shift`
----@field [8] any `mod`
----@field [9] any `diam_pitch`
----@field [10] any `anchor`
----@field [11] any `spin`
----@field [12] any `orient`
----@field [13] any `fn`
----@field [14] any `backing`
----@field [15] any `width`
+---@field [3] any `backing`
+---@field [4] any `pressure_angle`
+---@field [5] any `helical`
+---@field [6] any `profile_shift`
+---@field [7] any `clearance`
+---@field [8] any `backlash`
+---@field [9] any `or`
+---@field [10] any `od`
+---@field [11] any `width`
+---@field [12] any `pitch`
+---@field [13] any `diam_pitch`
+---@field [14] any `mod`
+---@field [15] any `atype`
+---@field [16] any `gear_spin`
+---@field [17] any `shorten`
+---@field [18] any `anchor`
+---@field [19] any `spin`
 ---@field circ_pitch? any The circular pitch, the distance between teeth centers around the pitch circle.
 ---@field teeth? any Total number of teeth around the spur gear.
+---@field backing? any The width of the ring gear backing.  Default: height of teeth
 ---@field pressure_angle? any Controls how straight or bulged the tooth sides are. In degrees.
----@field clearance? any Gap between top of a tooth on one gear and bottom of valley on a meshing gear (in millimeters)
----@field backlash? any Gap between two meshing teeth, in the direction along the circumference of the pitch circle
 ---@field helical? any The angle of the rack teeth away from perpendicular to the gear axis of rotation.  Stretches out the tooth shapes.  Used to match helical spur gear pinions.  Default: 0
 ---@field profile_shift? any Profile shift factor x for tooth profile.  Default: 0
----@field mod? any The module of the gear (pitch diameter / teeth)
+---@field clearance? any Gap between top of a tooth on one gear and bottom of valley on a meshing gear (in millimeters)
+---@field backlash? any Gap between two meshing teeth, in the direction along the circumference of the pitch circle
+---@field ["or"]? any outer radius of the ring
+---@field od? any outer diameter of the ring
+---@field width? any width of the ring, measuring from tips of teeth to outside of ring.
+---@field pitch? any 
 ---@field diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
+---@field mod? any The module of the gear (pitch diameter / teeth)
+---@field atype? any 
+---@field gear_spin? any 
+---@field shorten? any 
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@field orient? any 
----@field fn? any 
----@field backing? any The width of the ring gear backing.  Default: height of teeth
----@field width? any width of the ring, measuring from tips of teeth to outside of ring.
 
 ---Creates a 2D ring gear.
 ---
@@ -16919,22 +17004,26 @@ function bosl.ring_gear(circ_pitch, teeth, thickness, pressure_angle, clearance,
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/gears.scad#module-ring_gear2d)
 ---@param circ_pitch? any The circular pitch, the distance between teeth centers around the pitch circle.
 ---@param teeth? any Total number of teeth around the spur gear.
+---@param backing? any The width of the ring gear backing.  Default: height of teeth
 ---@param pressure_angle? any Controls how straight or bulged the tooth sides are. In degrees.
----@param clearance? any Gap between top of a tooth on one gear and bottom of valley on a meshing gear (in millimeters)
----@param backlash? any Gap between two meshing teeth, in the direction along the circumference of the pitch circle
 ---@param helical? any The angle of the rack teeth away from perpendicular to the gear axis of rotation.  Stretches out the tooth shapes.  Used to match helical spur gear pinions.  Default: 0
 ---@param profile_shift? any Profile shift factor x for tooth profile.  Default: 0
----@param mod? any The module of the gear (pitch diameter / teeth)
+---@param clearance? any Gap between top of a tooth on one gear and bottom of valley on a meshing gear (in millimeters)
+---@param backlash? any Gap between two meshing teeth, in the direction along the circumference of the pitch circle
+---@param or_? any outer radius of the ring
+---@param od? any outer diameter of the ring
+---@param width? any width of the ring, measuring from tips of teeth to outside of ring.
+---@param pitch? any 
 ---@param diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
+---@param mod? any The module of the gear (pitch diameter / teeth)
+---@param atype? any 
+---@param gear_spin? any 
+---@param shorten? any 
 ---@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any 
----@param fn? any 
----@param backing? any The width of the ring gear backing.  Default: height of teeth
----@param width? any width of the ring, measuring from tips of teeth to outside of ring.
 ---@overload fun(args: bosl.ring_gear2d.args): luacad.Shape
 ---@return luacad.Shape
-function bosl.ring_gear2d(circ_pitch, teeth, pressure_angle, clearance, backlash, helical, profile_shift, mod, diam_pitch, anchor, spin, orient, fn, backing, width) end
+function bosl.ring_gear2d(circ_pitch, teeth, backing, pressure_angle, helical, profile_shift, clearance, backlash, or_, od, width, pitch, diam_pitch, mod, atype, gear_spin, shorten, anchor, spin) end
 
 ---@class bosl.robertson_mask.args
 ---@field [1] any `size`
@@ -17002,134 +17091,44 @@ function bosl.root_find(f, x0, x1, tol) end
 ---@class bosl.root_radius.args
 ---@field [1] any `circ_pitch`
 ---@field [2] any `teeth`
----@field [3] any `thickness`
----@field [4] any `shaft_diam`
----@field [5] any `hide`
----@field [6] any `pressure_angle`
----@field [7] any `clearance`
----@field [8] any `backlash`
----@field [9] any `helical`
----@field [10] any `slices`
----@field [11] any `internal`
----@field [12] any `profile_shift`
----@field [13] any `shorten`
----@field [14] any `mod`
----@field [15] any `pitch`
----@field [16] any `diam_pitch`
----@field [17] any `gear_spin`
----@field [18] any `atype`
----@field [19] any `h`
----@field [20] any `height`
----@field [21] any `anchor`
----@field [22] any `spin`
----@field [23] any `orient`
----@field [24] any `fn`
----@field [25] any `backing`
----@field [26] any `face_width`
----@field [27] any `mate_teeth`
----@field [28] any `drive_angle`
----@field [29] any `spiral`
----@field [30] any `worm_diam`
----@field [31] any `worm_arc`
----@field [32] any `crowning`
----@field [33] any `starts`
----@field [34] any `d`
----@field [35] any `l`
----@field [36] any `length`
----@field [37] any `left_handed`
----@field [38] any `width`
----@field [39] any `bottom`
----@field [40] any `sun_teeth`
----@field [41] any `ring_teeth`
----@field [42] any `n`
+---@field [3] any `clearance`
+---@field [4] any `internal`
+---@field [5] any `helical`
+---@field [6] any `profile_shift`
+---@field [7] any `pressure_angle`
+---@field [8] any `shorten`
+---@field [9] any `mod`
+---@field [10] any `pitch`
+---@field [11] any `diam_pitch`
+---@field [12] any `backlash`
 ---@field circ_pitch? any 
 ---@field teeth? any 
----@field thickness? any 
----@field shaft_diam? any 
----@field hide? any 
----@field pressure_angle? any 
 ---@field clearance? any 
----@field backlash? any 
----@field helical? any 
----@field slices? any 
 ---@field internal? any 
+---@field helical? any 
 ---@field profile_shift? any 
+---@field pressure_angle? any 
 ---@field shorten? any 
 ---@field mod? any 
 ---@field pitch? any 
 ---@field diam_pitch? any 
----@field gear_spin? any 
----@field atype? any 
----@field h? any 
----@field height? any 
----@field anchor? any 
----@field spin? any 
----@field orient? any 
----@field fn? any 
----@field backing? any 
----@field face_width? any 
----@field mate_teeth? any 
----@field drive_angle? any 
----@field spiral? any 
----@field worm_diam? any 
----@field worm_arc? any 
----@field crowning? any 
----@field starts? any 
----@field d? any 
----@field l? any 
----@field length? any 
----@field left_handed? any 
----@field width? any 
----@field bottom? any 
----@field sun_teeth? any 
----@field ring_teeth? any 
----@field n? any 
+---@field backlash? any 
 
 ---@param circ_pitch? any 
 ---@param teeth? any 
----@param thickness? any 
----@param shaft_diam? any 
----@param hide? any 
----@param pressure_angle? any 
 ---@param clearance? any 
----@param backlash? any 
----@param helical? any 
----@param slices? any 
 ---@param internal? any 
+---@param helical? any 
 ---@param profile_shift? any 
+---@param pressure_angle? any 
 ---@param shorten? any 
 ---@param mod? any 
 ---@param pitch? any 
 ---@param diam_pitch? any 
----@param gear_spin? any 
----@param atype? any 
----@param h? any 
----@param height? any 
----@param anchor? any 
----@param spin? any 
----@param orient? any 
----@param fn? any 
----@param backing? any 
----@param face_width? any 
----@param mate_teeth? any 
----@param drive_angle? any 
----@param spiral? any 
----@param worm_diam? any 
----@param worm_arc? any 
----@param crowning? any 
----@param starts? any 
----@param d? any 
----@param l? any 
----@param length? any 
----@param left_handed? any 
----@param width? any 
----@param bottom? any 
----@param sun_teeth? any 
----@param ring_teeth? any 
----@param n? any 
+---@param backlash? any 
 ---@overload fun(args: bosl.root_radius.args): any
 ---@return any
-function bosl.root_radius(circ_pitch, teeth, thickness, shaft_diam, hide, pressure_angle, clearance, backlash, helical, slices, internal, profile_shift, shorten, mod, pitch, diam_pitch, gear_spin, atype, h, height, anchor, spin, orient, fn, backing, face_width, mate_teeth, drive_angle, spiral, worm_diam, worm_arc, crowning, starts, d, l, length, left_handed, width, bottom, sun_teeth, ring_teeth, n) end
+function bosl.root_radius(circ_pitch, teeth, clearance, internal, helical, profile_shift, pressure_angle, shorten, mod, pitch, diam_pitch, backlash) end
 
 ---@class bosl.rot.args
 ---@field [1] any `a`
@@ -20147,18 +20146,21 @@ function bosl.split_region_at_region_crossings(region1, region2, closed1, closed
 ---@field [7] any `clearance`
 ---@field [8] any `backlash`
 ---@field [9] any `helical`
----@field [10] any `slices`
----@field [11] any `internal`
----@field [12] any `profile_shift`
----@field [13] any `shorten`
----@field [14] any `mod`
----@field [15] any `diam_pitch`
----@field [16] any `gear_spin`
----@field [17] any `atype`
----@field [18] any `anchor`
----@field [19] any `spin`
----@field [20] any `orient`
----@field [21] any `fn`
+---@field [10] any `internal`
+---@field [11] any `profile_shift`
+---@field [12] any `slices`
+---@field [13] any `herringbone`
+---@field [14] any `shorten`
+---@field [15] any `pitch`
+---@field [16] any `diam_pitch`
+---@field [17] any `mod`
+---@field [18] any `atype`
+---@field [19] any `gear_spin`
+---@field [20] any `anchor`
+---@field [21] any `spin`
+---@field [22] any `orient`
+---@field [23] any `h`
+---@field [24] any `height`
 ---@field circ_pitch? any The circular pitch, the distance between teeth centers around the pitch circle.
 ---@field teeth? any Total number of teeth around the entire perimeter
 ---@field thickness? any Thickness of gear.  Default: 10
@@ -20168,18 +20170,21 @@ function bosl.split_region_at_region_crossings(region1, region2, closed1, closed
 ---@field clearance? any Clearance gap at the bottom of the inter-tooth valleys.  Default: mod/4
 ---@field backlash? any Gap between two meshing teeth, in the direction along the circumference of the pitch circle.  Default: 0
 ---@field helical? any Teeth spiral around the gear at this angle, positive for left handed, negative for right handed.  Default: 0
----@field slices? any Number of vertical layers to divide gear into.  Useful for refining gears with `helical`.
 ---@field internal? any If true, create a mask for difference()ing from something else.
 ---@field profile_shift? any Profile shift factor x.  Default: "auto"
+---@field slices? any Number of vertical layers to divide gear into.  Useful for refining gears with `helical`.
+---@field herringbone? any If true, and helical is set, creates a herringbone gear.  Default: False
 ---@field shorten? any Shorten gear tips by the module times this value.  Needed for large profile shifted gears.  Default: 0
----@field mod? any The module of the gear (pitch diameter / teeth)
+---@field pitch? any 
 ---@field diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
----@field gear_spin? any Rotate gear and children around the gear center, regardless of how gear is anchored.  Default: 0
+---@field mod? any The module of the gear (pitch diameter / teeth)
 ---@field atype? any Set to "root", "tip" or "pitch" to determine anchoring circle.  Default: "pitch"
+---@field gear_spin? any Rotate gear and children around the gear center, regardless of how gear is anchored.  Default: 0
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
+---@field h? any 
+---@field height? any 
 
 ---Creates a spur gear, helical gear, or internal ring gear.
 ---
@@ -20241,61 +20246,62 @@ function bosl.split_region_at_region_crossings(region1, region2, closed1, closed
 ---@param clearance? any Clearance gap at the bottom of the inter-tooth valleys.  Default: mod/4
 ---@param backlash? any Gap between two meshing teeth, in the direction along the circumference of the pitch circle.  Default: 0
 ---@param helical? any Teeth spiral around the gear at this angle, positive for left handed, negative for right handed.  Default: 0
----@param slices? any Number of vertical layers to divide gear into.  Useful for refining gears with `helical`.
 ---@param internal? any If true, create a mask for difference()ing from something else.
 ---@param profile_shift? any Profile shift factor x.  Default: "auto"
+---@param slices? any Number of vertical layers to divide gear into.  Useful for refining gears with `helical`.
+---@param herringbone? any If true, and helical is set, creates a herringbone gear.  Default: False
 ---@param shorten? any Shorten gear tips by the module times this value.  Needed for large profile shifted gears.  Default: 0
----@param mod? any The module of the gear (pitch diameter / teeth)
+---@param pitch? any 
 ---@param diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
----@param gear_spin? any Rotate gear and children around the gear center, regardless of how gear is anchored.  Default: 0
+---@param mod? any The module of the gear (pitch diameter / teeth)
 ---@param atype? any Set to "root", "tip" or "pitch" to determine anchoring circle.  Default: "pitch"
+---@param gear_spin? any Rotate gear and children around the gear center, regardless of how gear is anchored.  Default: 0
 ---@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
+---@param h? any 
+---@param height? any 
 ---@overload fun(args: bosl.spur_gear.args): any
 ---@return any
-function bosl.spur_gear(circ_pitch, teeth, thickness, shaft_diam, hide, pressure_angle, clearance, backlash, helical, slices, internal, profile_shift, shorten, mod, diam_pitch, gear_spin, atype, anchor, spin, orient, fn) end
+function bosl.spur_gear(circ_pitch, teeth, thickness, shaft_diam, hide, pressure_angle, clearance, backlash, helical, internal, profile_shift, slices, herringbone, shorten, pitch, diam_pitch, mod, atype, gear_spin, anchor, spin, orient, h, height) end
 
 ---@class bosl.spur_gear2d.args
 ---@field [1] any `circ_pitch`
 ---@field [2] any `teeth`
----@field [3] any `shaft_diam`
----@field [4] any `hide`
----@field [5] any `pressure_angle`
----@field [6] any `clearance`
----@field [7] any `backlash`
----@field [8] any `helical`
----@field [9] any `internal`
----@field [10] any `profile_shift`
----@field [11] any `shorten`
----@field [12] any `mod`
+---@field [3] any `hide`
+---@field [4] any `pressure_angle`
+---@field [5] any `clearance`
+---@field [6] any `backlash`
+---@field [7] any `internal`
+---@field [8] any `profile_shift`
+---@field [9] any `helical`
+---@field [10] any `shorten`
+---@field [11] any `shaft_diam`
+---@field [12] any `pitch`
 ---@field [13] any `diam_pitch`
----@field [14] any `gear_spin`
----@field [15] any `atype`
----@field [16] any `anchor`
----@field [17] any `spin`
----@field [18] any `orient`
----@field [19] any `fn`
+---@field [14] any `mod`
+---@field [15] any `gear_spin`
+---@field [16] any `atype`
+---@field [17] any `anchor`
+---@field [18] any `spin`
 ---@field circ_pitch? any The circular pitch, the distance between teeth centers around the pitch circle.
 ---@field teeth? any Total number of teeth around the spur gear.
----@field shaft_diam? any If given, the diameter of the central shaft hole.
 ---@field hide? any Number of teeth to delete to make this only a fraction of a circle
 ---@field pressure_angle? any Controls how straight or bulged the tooth sides are. In degrees.
 ---@field clearance? any Gap between top of a tooth on one gear and bottom of valley on a meshing gear.  Default: mod/4
 ---@field backlash? any Gap between two meshing teeth, in the direction along the circumference of the pitch circle.  Default: 0
----@field helical? any Adjust teeth form (stretch out the teeth) to give the cross section of a gear with this helical angle.  Default: 0
 ---@field internal? any If true, create a mask for difference()ing from something else.
 ---@field profile_shift? any Profile shift factor x.  Default: "auto"
+---@field helical? any Adjust teeth form (stretch out the teeth) to give the cross section of a gear with this helical angle.  Default: 0
 ---@field shorten? any Shorten gear tips by the module times this value.  Needed for large profile shifted gears.  Default: 0
----@field mod? any The module of the gear (pitch diameter / teeth)
+---@field shaft_diam? any If given, the diameter of the central shaft hole.
+---@field pitch? any 
 ---@field diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
+---@field mod? any The module of the gear (pitch diameter / teeth)
 ---@field gear_spin? any Rotate gear and children around the gear center, regardless of how gear is anchored.  Default: 0
 ---@field atype? any Set to "root", "tip" or "pitch" to determine anchoring circle.  Default: "pitch"
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@field orient? any 
----@field fn? any 
 
 ---Creates a 2D spur gear or internal ring gear.
 ---
@@ -20336,26 +20342,25 @@ function bosl.spur_gear(circ_pitch, teeth, thickness, shaft_diam, hide, pressure
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/gears.scad#functionmodule-spur_gear2d)
 ---@param circ_pitch? any The circular pitch, the distance between teeth centers around the pitch circle.
 ---@param teeth? any Total number of teeth around the spur gear.
----@param shaft_diam? any If given, the diameter of the central shaft hole.
 ---@param hide? any Number of teeth to delete to make this only a fraction of a circle
 ---@param pressure_angle? any Controls how straight or bulged the tooth sides are. In degrees.
 ---@param clearance? any Gap between top of a tooth on one gear and bottom of valley on a meshing gear.  Default: mod/4
 ---@param backlash? any Gap between two meshing teeth, in the direction along the circumference of the pitch circle.  Default: 0
----@param helical? any Adjust teeth form (stretch out the teeth) to give the cross section of a gear with this helical angle.  Default: 0
 ---@param internal? any If true, create a mask for difference()ing from something else.
 ---@param profile_shift? any Profile shift factor x.  Default: "auto"
+---@param helical? any Adjust teeth form (stretch out the teeth) to give the cross section of a gear with this helical angle.  Default: 0
 ---@param shorten? any Shorten gear tips by the module times this value.  Needed for large profile shifted gears.  Default: 0
----@param mod? any The module of the gear (pitch diameter / teeth)
+---@param shaft_diam? any If given, the diameter of the central shaft hole.
+---@param pitch? any 
 ---@param diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
+---@param mod? any The module of the gear (pitch diameter / teeth)
 ---@param gear_spin? any Rotate gear and children around the gear center, regardless of how gear is anchored.  Default: 0
 ---@param atype? any Set to "root", "tip" or "pitch" to determine anchoring circle.  Default: "pitch"
 ---@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any 
----@param fn? any 
 ---@overload fun(args: bosl.spur_gear2d.args): any
 ---@return any
-function bosl.spur_gear2d(circ_pitch, teeth, shaft_diam, hide, pressure_angle, clearance, backlash, helical, internal, profile_shift, shorten, mod, diam_pitch, gear_spin, atype, anchor, spin, orient, fn) end
+function bosl.spur_gear2d(circ_pitch, teeth, hide, pressure_angle, clearance, backlash, internal, profile_shift, helical, shorten, shaft_diam, pitch, diam_pitch, mod, gear_spin, atype, anchor, spin) end
 
 ---Returns the square of the given value.
 ---
@@ -23983,33 +23988,37 @@ function bosl.wiring(size, h, l, w, d, od, id, length, width, height, thickness,
 
 ---@class bosl.worm.args
 ---@field [1] any `circ_pitch`
----@field [2] any `pressure_angle`
----@field [3] any `clearance`
----@field [4] any `backlash`
----@field [5] any `mod`
----@field [6] any `diam_pitch`
----@field [7] any `anchor`
----@field [8] any `spin`
----@field [9] any `orient`
----@field [10] any `fn`
----@field [11] any `starts`
----@field [12] any `d`
----@field [13] any `l`
----@field [14] any `left_handed`
+---@field [2] any `d`
+---@field [3] any `l`
+---@field [4] any `starts`
+---@field [5] any `left_handed`
+---@field [6] any `pressure_angle`
+---@field [7] any `backlash`
+---@field [8] any `clearance`
+---@field [9] any `pitch`
+---@field [10] any `diam_pitch`
+---@field [11] any `mod`
+---@field [12] any `gear_spin`
+---@field [13] any `anchor`
+---@field [14] any `spin`
+---@field [15] any `orient`
+---@field [16] any `length`
 ---@field circ_pitch? any The circular pitch, the distance between teeth centers around the pitch circle.  Default: 5
+---@field d? any The diameter of the worm.  Default: 30
+---@field l? any The length of the worm.  Default: 100
+---@field starts? any The number of lead starts.  Default: 1
+---@field left_handed? any If true, the gear returned will have a left-handed spiral.  Default: false
 ---@field pressure_angle? any Controls how straight or bulged the tooth sides are. In degrees. Default: 20
----@field clearance? any Clearance gap at the bottom of the inter-tooth valleys.  Default: module/4
 ---@field backlash? any Gap between two meshing teeth, in the direction along the circumference of the pitch circle.  Default: 0
----@field mod? any The module of the gear (pitch diameter / teeth)
+---@field clearance? any Clearance gap at the bottom of the inter-tooth valleys.  Default: module/4
+---@field pitch? any 
 ---@field diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
+---@field mod? any The module of the gear (pitch diameter / teeth)
+---@field gear_spin? any 
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
----@field starts? any The number of lead starts.  Default: 1
----@field d? any The diameter of the worm.  Default: 30
----@field l? any The length of the worm.  Default: 100
----@field left_handed? any If true, the gear returned will have a left-handed spiral.  Default: false
+---@field length? any 
 
 ---Creates a worm that will mate with a worm gear.
 ---
@@ -24025,22 +24034,24 @@ function bosl.wiring(size, h, l, w, d, od, id, length, width, height, thickness,
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/gears.scad#functionmodule-worm)
 ---@param circ_pitch? any The circular pitch, the distance between teeth centers around the pitch circle.  Default: 5
+---@param d? any The diameter of the worm.  Default: 30
+---@param l? any The length of the worm.  Default: 100
+---@param starts? any The number of lead starts.  Default: 1
+---@param left_handed? any If true, the gear returned will have a left-handed spiral.  Default: false
 ---@param pressure_angle? any Controls how straight or bulged the tooth sides are. In degrees. Default: 20
----@param clearance? any Clearance gap at the bottom of the inter-tooth valleys.  Default: module/4
 ---@param backlash? any Gap between two meshing teeth, in the direction along the circumference of the pitch circle.  Default: 0
----@param mod? any The module of the gear (pitch diameter / teeth)
+---@param clearance? any Clearance gap at the bottom of the inter-tooth valleys.  Default: module/4
+---@param pitch? any 
 ---@param diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
+---@param mod? any The module of the gear (pitch diameter / teeth)
+---@param gear_spin? any 
 ---@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@param starts? any The number of lead starts.  Default: 1
----@param d? any The diameter of the worm.  Default: 30
----@param l? any The length of the worm.  Default: 100
----@param left_handed? any If true, the gear returned will have a left-handed spiral.  Default: false
+---@param length? any 
 ---@overload fun(args: bosl.worm.args): any
 ---@return any
-function bosl.worm(circ_pitch, pressure_angle, clearance, backlash, mod, diam_pitch, anchor, spin, orient, fn, starts, d, l, left_handed) end
+function bosl.worm(circ_pitch, d, l, starts, left_handed, pressure_angle, backlash, clearance, pitch, diam_pitch, mod, gear_spin, anchor, spin, orient, length) end
 
 ---Returns the distance between a worm and a worm gear
 ---
@@ -24068,38 +24079,44 @@ function bosl.worm_dist(d, starts, teeth, mod, profile_shift, diam_pitch, circ_p
 ---@class bosl.worm_gear.args
 ---@field [1] any `circ_pitch`
 ---@field [2] any `teeth`
----@field [3] any `pressure_angle`
----@field [4] any `clearance`
----@field [5] any `backlash`
----@field [6] any `slices`
----@field [7] any `profile_shift`
----@field [8] any `mod`
----@field [9] any `diam_pitch`
----@field [10] any `anchor`
----@field [11] any `spin`
----@field [12] any `orient`
----@field [13] any `fn`
----@field [14] any `worm_diam`
----@field [15] any `worm_arc`
----@field [16] any `crowning`
----@field [17] any `left_handed`
+---@field [3] any `worm_diam`
+---@field [4] any `worm_starts`
+---@field [5] any `worm_arc`
+---@field [6] any `crowning`
+---@field [7] any `left_handed`
+---@field [8] any `pressure_angle`
+---@field [9] any `backlash`
+---@field [10] any `clearance`
+---@field [11] any `profile_shift`
+---@field [12] any `slices`
+---@field [13] any `shaft_diam`
+---@field [14] any `gear_spin`
+---@field [15] any `pitch`
+---@field [16] any `diam_pitch`
+---@field [17] any `mod`
+---@field [18] any `anchor`
+---@field [19] any `spin`
+---@field [20] any `orient`
 ---@field circ_pitch? any The circular pitch, the distance between teeth centers around the pitch circle.  Default: 5
 ---@field teeth? any Total number of teeth along the rack.  Default: 30
----@field pressure_angle? any Controls how straight or bulged the tooth sides are. In degrees. Default: 20
----@field clearance? any Clearance gap at the bottom of the inter-tooth valleys.  Default: module/4
----@field backlash? any Gap between two meshing teeth, in the direction along the circumference of the pitch circle.  Default: 0
----@field slices? any The number of vertical slices to refine the curve of the worm throat.  Default: 10
----@field profile_shift? any Profile shift factor x.  Default: "auto"
----@field mod? any The module of the gear (pitch diameter / teeth)
----@field diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
----@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
 ---@field worm_diam? any The pitch diameter of the worm gear to match to.  Default: 30
+---@field worm_starts? any The number of lead starts on the worm gear to match to.  Default: 1
 ---@field worm_arc? any The arc of the worm to mate with, in degrees. Default: 45 degrees
 ---@field crowning? any The amount to oversize the virtual hobbing cutter used to make the teeth, to add a slight crowning to the teeth to make them fit the work easier.  Default: 1
 ---@field left_handed? any If true, the gear returned will have a left-handed spiral.  Default: false
+---@field pressure_angle? any Controls how straight or bulged the tooth sides are. In degrees. Default: 20
+---@field backlash? any Gap between two meshing teeth, in the direction along the circumference of the pitch circle.  Default: 0
+---@field clearance? any Clearance gap at the bottom of the inter-tooth valleys.  Default: module/4
+---@field profile_shift? any Profile shift factor x.  Default: "auto"
+---@field slices? any The number of vertical slices to refine the curve of the worm throat.  Default: 10
+---@field shaft_diam? any 
+---@field gear_spin? any 
+---@field pitch? any 
+---@field diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
+---@field mod? any The module of the gear (pitch diameter / teeth)
+---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
+---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
+---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
 
 ---Creates a worm gear that will mate with a worm.
 ---
@@ -24116,24 +24133,27 @@ function bosl.worm_dist(d, starts, teeth, mod, profile_shift, diam_pitch, circ_p
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/gears.scad#functionmodule-worm_gear)
 ---@param circ_pitch? any The circular pitch, the distance between teeth centers around the pitch circle.  Default: 5
 ---@param teeth? any Total number of teeth along the rack.  Default: 30
----@param pressure_angle? any Controls how straight or bulged the tooth sides are. In degrees. Default: 20
----@param clearance? any Clearance gap at the bottom of the inter-tooth valleys.  Default: module/4
----@param backlash? any Gap between two meshing teeth, in the direction along the circumference of the pitch circle.  Default: 0
----@param slices? any The number of vertical slices to refine the curve of the worm throat.  Default: 10
----@param profile_shift? any Profile shift factor x.  Default: "auto"
----@param mod? any The module of the gear (pitch diameter / teeth)
----@param diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
 ---@param worm_diam? any The pitch diameter of the worm gear to match to.  Default: 30
+---@param worm_starts? any The number of lead starts on the worm gear to match to.  Default: 1
 ---@param worm_arc? any The arc of the worm to mate with, in degrees. Default: 45 degrees
 ---@param crowning? any The amount to oversize the virtual hobbing cutter used to make the teeth, to add a slight crowning to the teeth to make them fit the work easier.  Default: 1
 ---@param left_handed? any If true, the gear returned will have a left-handed spiral.  Default: false
+---@param pressure_angle? any Controls how straight or bulged the tooth sides are. In degrees. Default: 20
+---@param backlash? any Gap between two meshing teeth, in the direction along the circumference of the pitch circle.  Default: 0
+---@param clearance? any Clearance gap at the bottom of the inter-tooth valleys.  Default: module/4
+---@param profile_shift? any Profile shift factor x.  Default: "auto"
+---@param slices? any The number of vertical slices to refine the curve of the worm throat.  Default: 10
+---@param shaft_diam? any 
+---@param gear_spin? any 
+---@param pitch? any 
+---@param diam_pitch? any The diametral pitch, or number of teeth per inch of pitch diameter.  Note that the diametral pitch is a completely different thing than the pitch diameter.
+---@param mod? any The module of the gear (pitch diameter / teeth)
+---@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
+---@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
+---@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
 ---@overload fun(args: bosl.worm_gear.args): any
 ---@return any
-function bosl.worm_gear(circ_pitch, teeth, pressure_angle, clearance, backlash, slices, profile_shift, mod, diam_pitch, anchor, spin, orient, fn, worm_diam, worm_arc, crowning, left_handed) end
+function bosl.worm_gear(circ_pitch, teeth, worm_diam, worm_starts, worm_arc, crowning, left_handed, pressure_angle, backlash, clearance, profile_shift, slices, shaft_diam, gear_spin, pitch, diam_pitch, mod, anchor, spin, orient) end
 
 ---Returns the thickness for a worm gear.
 ---

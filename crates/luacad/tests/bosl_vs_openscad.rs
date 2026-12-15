@@ -887,3 +887,137 @@ fn threaded_rods_match_bosl2() {
     0.02,
   );
 }
+
+#[test]
+fn gears_match_bosl2() {
+  check_all(&[
+    (
+      "spur gear",
+      "bosl.spur_gear { circ_pitch = 5, teeth = 20, thickness = 5 }",
+    ),
+    (
+      "spur gear with few teeth",
+      "bosl.spur_gear { mod = 2, teeth = 8, thickness = 5 }",
+    ),
+    (
+      "spur gear undercut",
+      "bosl.spur_gear { mod = 2, teeth = 12, thickness = 5, profile_shift = 0 }",
+    ),
+    (
+      "spur gear partial",
+      "bosl.spur_gear { mod = 2, teeth = 20, thickness = 5, hide = 10 }",
+    ),
+    (
+      "spur gear bored and anchored",
+      "bosl.spur_gear { mod = 2, teeth = 30, h = 5, shaft_diam = 8, \
+       pressure_angle = 25, backlash = 0.3, clearance = 0.8, \
+       anchor = {1, 0, -1} }",
+    ),
+    (
+      "helical gear",
+      "bosl.spur_gear { mod = 2, teeth = 20, thickness = 10, helical = 25 }",
+    ),
+    (
+      "herringbone gear",
+      "bosl.spur_gear { mod = 2, teeth = 20, thickness = 10, helical = -30, \
+       herringbone = true }",
+    ),
+    (
+      "spur_gear2d",
+      "bosl.spur_gear2d { mod = 2, teeth = 20 }:linear_extrude(5)",
+    ),
+    (
+      "ring gear",
+      "bosl.ring_gear { mod = 2, teeth = 30, thickness = 5 }",
+    ),
+    (
+      "ring_gear2d",
+      "bosl.ring_gear2d { mod = 2, teeth = 30, backing = 5, gear_spin = 5 }\
+       :linear_extrude(5)",
+    ),
+    ("rack", "bosl.rack { mod = 2, teeth = 10, thickness = 5 }"),
+    (
+      "helical rack",
+      "bosl.rack { mod = 2, teeth = 10, thickness = 10, helical = 20, \
+       anchor = {1, 1, 1} }",
+    ),
+    (
+      "herringbone rack",
+      "bosl.rack { mod = 2, teeth = 10, thickness = 10, helical = 30, \
+       herringbone = true, width = 8 }",
+    ),
+    (
+      "rack2d",
+      "bosl.rack2d { mod = 2, teeth = 10, backing = 3 }:linear_extrude(5)",
+    ),
+  ]);
+}
+
+#[test]
+fn bevel_crown_and_worm_gears_match_bosl2() {
+  check_all(&[
+    (
+      "bevel gear",
+      "bosl.bevel_gear { mod = 2, teeth = 20, mate_teeth = 30 }",
+    ),
+    (
+      "bevel gear with straight teeth",
+      "bosl.bevel_gear { mod = 2, teeth = 20, mate_teeth = 20, \
+       face_width = 8, spiral = 0, cutter_radius = 0 }",
+    ),
+    (
+      "bevel gear opening inward",
+      "bosl.bevel_gear { mod = 2, teeth = 40, mate_teeth = 15, \
+       shaft_angle = 135, right_handed = true, shaft_diam = 5, \
+       anchor = 'apex' }",
+    ),
+    (
+      "bevel gear with a backing",
+      "bosl.bevel_gear { mod = 2, teeth = 20, mate_teeth = 20, backing = 4, \
+       cone_backing = false, anchor = bosl.BOTTOM }",
+    ),
+    (
+      "crown gear",
+      "bosl.crown_gear { mod = 2, teeth = 20, backing = 3, face_width = 5 }",
+    ),
+    ("worm", "bosl.worm { mod = 2, d = 20, l = 30 }"),
+    (
+      "worm left-handed",
+      "bosl.worm { mod = 2, d = 20, l = 30, starts = 3, left_handed = true }",
+    ),
+    (
+      "enveloping worm",
+      "bosl.enveloping_worm { mod = 2, mate_teeth = 30, d = 30 }",
+    ),
+    (
+      "worm gear",
+      "bosl.worm_gear { mod = 2, teeth = 36, worm_diam = 30, \
+       worm_starts = 2, shaft_diam = 6, left_handed = true }",
+    ),
+  ]);
+}
+
+#[test]
+fn chamfer_masks_match_bosl2() {
+  check_all(&[
+    ("edge", "bosl.mask2d_chamfer(3):linear_extrude(5)"),
+    ("one leg", "bosl.mask2d_chamfer{x = 3}:linear_extrude(5)"),
+    ("height", "bosl.mask2d_chamfer{h = 2}:linear_extrude(5)"),
+    (
+      "width and height",
+      "bosl.mask2d_chamfer{w = 2, h = 3}:linear_extrude(5)",
+    ),
+    (
+      "x and angle",
+      "bosl.mask2d_chamfer{x = 3, angle = 30}:linear_extrude(5)",
+    ),
+    (
+      "y and angle",
+      "bosl.mask2d_chamfer{y = 3, angle = 30}:linear_extrude(5)",
+    ),
+    (
+      "edge and angle",
+      "bosl.mask2d_chamfer{edge = 3, angle = 30}:linear_extrude(5)",
+    ),
+  ]);
+}

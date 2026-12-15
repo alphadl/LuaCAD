@@ -18,6 +18,7 @@ pub mod coords;
 pub mod distributors;
 pub mod edges;
 pub mod extras;
+pub mod gear_profile;
 pub mod gears;
 pub mod geom;
 pub mod heightfield;
@@ -159,6 +160,15 @@ fn lua_table_to_scad_array(t: &mlua::Table) -> String {
 ///
 /// Positional (integer-keyed) values are emitted first, then named keys
 /// in alphabetical order.
+/// A named parameter as OpenSCAD spells it: the facet settings are special
+/// variables there, and carry a sigil that Lua names cannot have.
+pub(crate) fn scad_param(name: &str) -> String {
+  match name {
+    "fn" | "fa" | "fs" => format!("${name}"),
+    _ => name.to_string(),
+  }
+}
+
 pub(crate) fn lua_table_to_scad_args(t: &mlua::Table) -> String {
   let mut positional = Vec::new();
   let mut named = Vec::new();
@@ -178,8 +188,8 @@ pub(crate) fn lua_table_to_scad_args(t: &mlua::Table) -> String {
   {
     for (k, v) in pairs {
       if let LuaValue::String(key) = k {
-        let key_str = key.to_str().map(|s| s.to_string()).unwrap_or_default();
-        named.push((key_str, lua_val_to_scad(&v)));
+        let key = key.to_str().map(|s| s.to_string()).unwrap_or_default();
+        named.push((scad_param(&key), lua_val_to_scad(&v)));
       }
     }
   }
@@ -704,7 +714,7 @@ fn make_bosl_fn(
   function: &'static str,
 ) -> LuaResult<mlua::Function> {
   lua.create_function(move |lua, args: mlua::MultiValue| {
-    let (scad_args, preview) = if args.is_empty() {
+    let (mut scad_args, preview) = if args.is_empty() {
       (String::new(), BoslPreviewParams::None)
     } else if args.len() == 1 {
       match &args[0] {
@@ -735,7 +745,9 @@ fn make_bosl_fn(
     // `scad_args` is only what the `.scad` export writes back out.
     let (native, dim) = match native_builder(function) {
       Some((params, build, dim)) => {
-        let parsed = args::Args::parse(function, params, &args)?;
+        let parsed = args::Args::parse(function, params, &args)?
+          .with_facets(crate::facets::Facets::read(lua));
+        scad_args = parsed.scad_args().to_string();
         (build(&parsed)?, dim)
       }
       None => (None, Dim::Solid),

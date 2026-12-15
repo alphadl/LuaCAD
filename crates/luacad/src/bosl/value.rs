@@ -9,6 +9,7 @@
 use mlua::{Lua, Result as LuaResult, Value as LuaValue};
 
 use crate::bosl::signature;
+use crate::facets::Facets;
 
 /// A number or an arbitrarily nested list of them.
 #[derive(Clone, Debug, PartialEq)]
@@ -246,7 +247,8 @@ pub fn register_pure(
   f: impl Fn(&Lua, &Args) -> LuaResult<LuaValue> + 'static,
 ) -> LuaResult<()> {
   let func = lua.create_function(move |lua, args: mlua::MultiValue| {
-    let parsed = Args::parse_pure(name, params, &args)?;
+    let parsed =
+      Args::parse_pure(name, params, &args)?.with_facets(Facets::read(lua));
     f(lua, &parsed)
   })?;
   table.set(name, func)?;
@@ -265,7 +267,8 @@ pub fn register_shape(
   f: impl Fn(&Lua, &Args) -> LuaResult<LuaValue> + 'static,
 ) -> LuaResult<()> {
   let func = lua.create_function(move |lua, args: mlua::MultiValue| {
-    let parsed = Args::parse(name, params, &args)?;
+    let parsed =
+      Args::parse(name, params, &args)?.with_facets(Facets::read(lua));
     f(lua, &parsed)
   })?;
   table.set(name, func)?;

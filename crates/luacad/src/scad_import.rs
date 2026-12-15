@@ -330,6 +330,7 @@ impl Convert {
           delta,
           r,
           chamfer: *chamfer,
+          segments: None,
           child: self.child(child),
         }
       }

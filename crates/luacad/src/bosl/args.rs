@@ -16,6 +16,8 @@ use std::collections::BTreeMap;
 
 use mlua::{Result as LuaResult, Value as LuaValue};
 
+use crate::facets::Facets;
+
 /// Parameters every BOSL2 shape accepts on top of its own.
 ///
 /// `anchor`/`spin`/`orient` come from the attachment system, and `fn`/`fa`/`fs`
@@ -37,6 +39,8 @@ pub struct Args {
   /// built, so it needs the arguments the call was made with; without them
   /// the exported file is a call to a module with nothing to work on.
   scad_args: String,
+  /// The `settings` in force when the call was made.
+  facets: Facets,
 }
 
 /// Whether a table has any string key, i.e. carries named arguments.
@@ -84,6 +88,7 @@ impl Args {
       named,
       params,
       scad_args: render_scad_args(args),
+      facets: Facets::default(),
     };
     parsed.check_named()?;
     Ok(parsed)
@@ -141,14 +146,53 @@ impl Args {
       named,
       params,
       scad_args: render_scad_args(args),
+      facets: Facets::default(),
     };
     parsed.check_named()?;
     Ok(parsed)
   }
 
+  /// Apply the script's `settings` to the call, both to the shape and to what
+  /// is exported for it.
+  pub fn with_facets(mut self, facets: Facets) -> Args {
+    for arg in facets.scad_args(|name| self.named.contains_key(name)) {
+      if !self.scad_args.is_empty() {
+        self.scad_args.push_str(", ");
+      }
+      self.scad_args.push_str(&arg);
+    }
+    self.facets = facets;
+    self
+  }
+
   /// The call's arguments as OpenSCAD source, for the `.scad` export.
   pub fn scad_args(&self) -> &str {
     &self.scad_args
+  }
+
+  /// The call's arguments as OpenSCAD source, with LuaCAD's own spellings of
+  /// a parameter written as the one BOSL2 knows.
+  pub fn scad_args_renamed(&self, aliases: &[(&str, &str)]) -> String {
+    let rename = |name: &str| {
+      aliases
+        .iter()
+        .find(|(alias, _)| *alias == name)
+        .map_or_else(|| name.to_string(), |(_, known)| known.to_string())
+    };
+    let positional = self.positional.iter().map(crate::bosl::lua_val_to_scad);
+    let named = self.named.iter().map(|(name, value)| {
+      format!(
+        "{} = {}",
+        crate::bosl::scad_param(&rename(name)),
+        crate::bosl::lua_val_to_scad(value)
+      )
+    });
+    let settings = self.facets.scad_args(|name| self.named.contains_key(name));
+    positional
+      .chain(named)
+      .chain(settings)
+      .collect::<Vec<_>>()
+      .join(", ")
   }
 
   /// Reject named parameters the module does not understand.
@@ -384,14 +428,17 @@ impl Args {
   /// `fn` fixes the count outright; otherwise the finer of the angular
   /// (`fa`) and arc-length (`fs`) limits wins, never dropping below 5.
   pub fn segments(&self, r: f64) -> u32 {
-    if let Some(n) = self.int("fn") {
-      return if n > 3 { n as u32 } else { 3 };
+    let positive = |name: &str| self.num(name).filter(|v| *v > 0.0);
+    Facets {
+      count: match self.num("fn") {
+        // Zero turns the fixed count off again, as it does in OpenSCAD.
+        Some(n) => (n > 0.0).then_some((n as u32).max(3)),
+        None => self.facets.count,
+      },
+      angle: positive("fa").unwrap_or(self.facets.angle),
+      size: positive("fs").unwrap_or(self.facets.size),
     }
-    let fa = self.num_or("fa", 12.0);
-    let fs = self.num_or("fs", 2.0);
-    let by_angle = 360.0 / fa;
-    let by_length = r.abs() * 2.0 * std::f64::consts::PI / fs;
-    by_angle.min(by_length).ceil().max(5.0) as u32
+    .fragments(r)
   }
 
   /// The anchor this call places the shape by.

@@ -19,13 +19,14 @@ const EPS: f64 = 1e-9;
 /// Wrap a built solid as a BOSL2 call.
 fn as_geometry(
   lua: &Lua,
+  a: &Args,
   function: &'static str,
   native: ScadNode,
 ) -> LuaResult<LuaValue> {
   let scad = crate::bosl::bosl_node_with_children(
     "std.scad",
     function,
-    String::new(),
+    a.scad_args().to_string(),
     vec![],
     Some(native),
   );
@@ -68,13 +69,14 @@ fn flip_z(lua: &Lua, value: LuaValue) -> LuaResult<LuaValue> {
 /// Wrap a built outline as a BOSL2 call.
 fn as_sketch(
   lua: &Lua,
+  a: &Args,
   function: &'static str,
   native: ScadNode,
 ) -> LuaResult<LuaValue> {
   let scad = crate::bosl::bosl_node_with_children(
     "std.scad",
     function,
-    String::new(),
+    a.scad_args().to_string(),
     vec![],
     Some(native),
   );
@@ -137,9 +139,9 @@ fn half_along(
   );
   let node = ScadNode::Intersection(vec![child, placed]);
   if planar {
-    as_sketch(lua, function, node)
+    as_sketch(lua, a, function, node)
   } else {
-    as_geometry(lua, function, node)
+    as_geometry(lua, a, function, node)
   }
 }
 
@@ -262,7 +264,7 @@ fn partition_mask(lua: &Lua, a: &Args) -> LuaResult<LuaValue> {
   };
   // The profile is drawn in XZ, so it stands up rather than lying flat.
   let node = crate::bosl::attach::transform(node, Mat4::xrot(90.0));
-  as_geometry(lua, "partition_mask", node)
+  as_geometry(lua, a, "partition_mask", node)
 }
 
 fn partition_cut_mask(lua: &Lua, a: &Args) -> LuaResult<LuaValue> {
@@ -291,6 +293,7 @@ fn partition_cut_mask(lua: &Lua, a: &Args) -> LuaResult<LuaValue> {
   };
   as_geometry(
     lua,
+    a,
     "partition_cut_mask",
     crate::bosl::attach::transform(node, Mat4::xrot(90.0)),
   )
@@ -336,7 +339,7 @@ fn partition(lua: &Lua, a: &Args) -> LuaResult<LuaValue> {
       Mat4::translate([0.0, spread / 2.0, 0.0]),
     ),
   ]);
-  as_geometry(lua, "partition", node)
+  as_geometry(lua, a, "partition", node)
 }
 
 // ---------------------------------------------------------------------------
@@ -392,12 +395,17 @@ fn mask2d_chamfer(lua: &Lua, a: &Args) -> LuaResult<LuaValue> {
   let inset = a.num_or("inset", 0.0);
   // The cut may be given as the edge length, as the two legs, or as one leg
   // and the angle between them.
-  let (x, y) = match (a.num("x"), a.num("y"), a.num("edge"), a.num("angle")) {
+  let first = |names: [&str; 3]| names.iter().find_map(|name| a.num(name));
+  let x = first(["x", "w", "width"]);
+  let y = first(["y", "h", "height"]);
+  let (x, y) = match (x, y, a.num("edge"), a.num("angle")) {
     (Some(x), Some(y), ..) => (x, y),
-    (Some(x), None, _, Some(ang)) => (x, x * ang.to_radians().tan()),
-    (None, Some(y), _, Some(ang)) => (y / ang.to_radians().tan(), y),
+    // One leg alone is cut at 45 degrees.
+    (Some(leg), None, None, None) | (None, Some(leg), None, None) => (leg, leg),
+    (Some(x), None, _, Some(ang)) => (x, x / ang.to_radians().tan()),
+    (None, Some(y), _, Some(ang)) => (y * ang.to_radians().tan(), y),
     (None, None, Some(e), Some(ang)) => {
-      (e * ang.to_radians().cos(), e * ang.to_radians().sin())
+      (e * ang.to_radians().sin(), e * ang.to_radians().cos())
     }
     (None, None, Some(e), None) => (e / 2f64.sqrt(), e / 2f64.sqrt()),
     _ => {
@@ -548,7 +556,7 @@ fn finish_mask2d(
     points: path.to_vec(),
   });
   let node = reorient(crate::bosl::shapes2d::path_node(path), a, &attachable)?;
-  as_sketch(lua, function, node)
+  as_sketch(lua, a, function, node)
 }
 
 // ---------------------------------------------------------------------------
@@ -577,7 +585,7 @@ fn edge_mask_from(
     shift: [0.0, 0.0],
     axis: [0.0, 0.0, 1.0],
   });
-  as_geometry(lua, function, reorient(node, a, &attachable)?)
+  as_geometry(lua, a, function, reorient(node, a, &attachable)?)
 }
 
 fn length_of(a: &Args) -> f64 {
@@ -689,7 +697,12 @@ fn rounding_corner_mask(lua: &Lua, a: &Args) -> LuaResult<LuaValue> {
     shift: [0.0, 0.0],
     axis: [0.0, 0.0, 1.0],
   });
-  as_geometry(lua, "rounding_corner_mask", reorient(node, a, &attachable)?)
+  as_geometry(
+    lua,
+    a,
+    "rounding_corner_mask",
+    reorient(node, a, &attachable)?,
+  )
 }
 
 fn chamfer_corner_mask(lua: &Lua, a: &Args) -> LuaResult<LuaValue> {
@@ -701,7 +714,12 @@ fn chamfer_corner_mask(lua: &Lua, a: &Args) -> LuaResult<LuaValue> {
     shift: [0.0, 0.0],
     axis: [0.0, 0.0, 1.0],
   });
-  as_geometry(lua, "chamfer_corner_mask", reorient(node, a, &attachable)?)
+  as_geometry(
+    lua,
+    a,
+    "chamfer_corner_mask",
+    reorient(node, a, &attachable)?,
+  )
 }
 
 fn teardrop_corner_mask(lua: &Lua, a: &Args) -> LuaResult<LuaValue> {
@@ -725,7 +743,7 @@ fn revolved_mask(
     shift: [0.0, 0.0],
     axis: [0.0, 0.0, 1.0],
   });
-  as_geometry(lua, function, reorient(vnf.to_node(), a, &attachable)?)
+  as_geometry(lua, a, function, reorient(vnf.to_node(), a, &attachable)?)
 }
 
 fn rounding_cylinder_mask(lua: &Lua, a: &Args) -> LuaResult<LuaValue> {

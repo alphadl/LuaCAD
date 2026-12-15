@@ -16,6 +16,36 @@ any release.
   Protocol]. Its tools run a model and report its dimensions, render it to an
   image, export it, lint it and look up the API. A model runs in a process of
   its own, with a time limit set by `--timeout`.
+- `sketch:offsetradius(r, chamfer, segments)` takes the number of segments a
+  full circle is rounded with.
+- All of BOSL2's parameters for gears, such as `herringbone`, `gear_spin`,
+  `cutter_radius`, `shaft_angle` and `worm_starts`.
+
+### Changed
+
+- Positional arguments to `bosl`'s gears, racks and worms now come in BOSL2's
+  order for each shape, rather than in one order shared by all of them.
+- `width` on `bosl.rack` is the height from its base to the tips, as in BOSL2.
+  It used to be a second name for `thickness`.
+- `bosl.worm` is 100 long by default, as in BOSL2, rather than twice `d`.
+
+### Fixed
+
+- Gears from `bosl` had notched tips and gaps at the roots. Their teeth, and
+  the shapes of racks and of ring, bevel, crown, worm and planetary gears, now
+  follow BOSL2. So do `bosl.gear_dist` and the other functions that say where
+  gears mesh.
+- Threads from `bosl.threaded_rod`, `bosl.screw` and the like had flanks
+  steeper than 60°, which made rods and screws too bulky.
+- `settings.fn`, `settings.fa` and `settings.fs` had no effect. They now apply
+  to every round shape created after they are set.
+- `import()` and `surface()` look for a file next to the script first, as
+  documented, instead of only in the working directory.
+- `.scad` export left out the arguments of `bosl`'s gears, screws, masks,
+  hinges and other parts, and wrote `fn`, `fa` and `fs` without their `$`.
+- `bosl.mask2d_chamfer` ignored `x` or `y` given without the other, ignored
+  `w`, `h`, `width` and `height` altogether, and measured `angle` from the
+  wrong leg.
 
 [Model Context Protocol]: https://modelcontextprotocol.io
 

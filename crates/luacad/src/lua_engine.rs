@@ -4,11 +4,9 @@ use csgrs::mesh::Mesh as CsgMesh;
 use csgrs::traits::CSG;
 use mlua::{Lua, Result as LuaResult, Value as LuaValue};
 
+use crate::facets::Facets;
 use crate::geometry::{CsgGeometry, CsgSketch, lua_val_to_f32};
 use crate::scad_export::ScadNode;
-
-/// Default number of segments for round primitives (sphere, cylinder, etc.).
-const DEFAULT_SEGMENTS: u32 = 32;
 
 // ---------------------------------------------------------------------------
 // Table helpers
@@ -43,11 +41,13 @@ fn table_get_u32(t: &mlua::Table, key: &str) -> Option<u32> {
   table_get_f32(t, key).map(|v| v as u32)
 }
 
-/// Get segments from table: checks "segments" and "fn" keys, returns default otherwise.
-fn table_segments(t: &mlua::Table, default: u32) -> u32 {
+/// The segments a call asks for with "segments" or "fn", or what `settings`
+/// makes of a circle of radius `r`.
+fn table_segments(t: &mlua::Table, facets: &Facets, r: f32) -> u32 {
   table_get_u32(t, "segments")
     .or_else(|| table_get_u32(t, "fn"))
-    .unwrap_or(default)
+    .filter(|n| *n > 0)
+    .unwrap_or_else(|| facets.segments(r as f64))
 }
 
 /// Levenshtein distance, used to suggest a parameter the user probably meant.
@@ -207,7 +207,10 @@ fn parse_cube_args(
 // ---------------------------------------------------------------------------
 
 /// Returns (radius, segments).
-fn parse_sphere_args(args: &mlua::MultiValue) -> mlua::Result<(f32, u32)> {
+fn parse_sphere_args(
+  args: &mlua::MultiValue,
+  facets: &Facets,
+) -> mlua::Result<(f32, u32)> {
   if args.is_empty() {
     return Err(mlua::Error::RuntimeError(
       "sphere() requires at least 1 argument".to_string(),
@@ -226,7 +229,7 @@ fn parse_sphere_args(args: &mlua::MultiValue) -> mlua::Result<(f32, u32)> {
     } else {
       t.get::<f32>(1).unwrap_or(1.0)
     };
-    let segments = table_segments(t, DEFAULT_SEGMENTS);
+    let segments = table_segments(t, facets, radius);
     return Ok((radius, segments));
   }
 
@@ -239,7 +242,7 @@ fn parse_sphere_args(args: &mlua::MultiValue) -> mlua::Result<(f32, u32)> {
     .get(1)
     .and_then(lua_val_to_f32)
     .map(|v| v as u32)
-    .unwrap_or(DEFAULT_SEGMENTS);
+    .unwrap_or_else(|| facets.segments(radius as f64));
   Ok((radius, segments))
 }
 
@@ -250,6 +253,7 @@ fn parse_sphere_args(args: &mlua::MultiValue) -> mlua::Result<(f32, u32)> {
 /// Returns (r1, r2, height, segments, center).
 fn parse_cylinder_args(
   args: &mlua::MultiValue,
+  facets: &Facets,
 ) -> mlua::Result<(f32, f32, f32, u32, bool)> {
   if args.is_empty() {
     return Err(mlua::Error::RuntimeError(
@@ -287,7 +291,7 @@ fn parse_cylinder_args(
       (0.5, 0.5)
     };
 
-    let segments = table_segments(t, DEFAULT_SEGMENTS);
+    let segments = table_segments(t, facets, r1.max(r2));
     let center = table_get_bool(t, "cylinder", "center")?;
     return Ok((r1, r2, h, segments, center));
   }
@@ -326,7 +330,7 @@ fn parse_cylinder_args(
       args.len()
     )));
   }
-  Ok((r, r, h, DEFAULT_SEGMENTS, center))
+  Ok((r, r, h, facets.segments(r as f64), center))
 }
 
 // ---------------------------------------------------------------------------
@@ -341,6 +345,26 @@ fn parse_cylinder_args(
 /// [`execute_lua_from_file`] to also resolve modules next to the script.
 pub fn execute_lua(code: &str) -> Result<Vec<CsgGeometry>, String> {
   execute_lua_with_path(code, None)
+}
+
+/// Find a file a script names, looking next to the script before falling back
+/// to the working directory.
+///
+/// A path that only works from the script's directory is made absolute, since
+/// the model may be exported to somewhere else.
+fn resolve_asset(script_dir: Option<&std::path::Path>, file: String) -> String {
+  let Some(dir) = script_dir.filter(|d| !d.as_os_str().is_empty()) else {
+    return file;
+  };
+  // Joining an absolute path leaves it as it is.
+  let Ok(found) = dir.join(&file).canonicalize() else {
+    return file;
+  };
+  let unchanged = std::path::Path::new(&file).canonicalize();
+  if unchanged.is_ok_and(|path| path == found) {
+    return file;
+  }
+  found.to_string_lossy().into_owned()
 }
 
 /// Execute a LuaCAD script file, resolving `require` relative to it.
@@ -417,8 +441,8 @@ pub fn execute_lua_with_path(
     lua.globals().set("cube", cube_fn)?;
 
     // ---- sphere() ----
-    let sphere_fn = lua.create_function(|_, args: mlua::MultiValue| {
-      let (radius, segments) = parse_sphere_args(&args)?;
+    let sphere_fn = lua.create_function(|lua, args: mlua::MultiValue| {
+      let (radius, segments) = parse_sphere_args(&args, &Facets::read(lua))?;
       let scad = Some(ScadNode::Sphere {
         r: radius,
         segments,
@@ -448,8 +472,9 @@ pub fn execute_lua_with_path(
     lua.globals().set("sphere", sphere_fn)?;
 
     // ---- cylinder() ----
-    let cylinder_fn = lua.create_function(|_, args: mlua::MultiValue| {
-      let (r1, r2, h, segments, center) = parse_cylinder_args(&args)?;
+    let cylinder_fn = lua.create_function(|lua, args: mlua::MultiValue| {
+      let (r1, r2, h, segments, center) =
+        parse_cylinder_args(&args, &Facets::read(lua))?;
       let scad = Some(ScadNode::Cylinder {
         r1,
         r2,
@@ -678,7 +703,7 @@ pub fn execute_lua_with_path(
     lua.globals().set("pyramid", pyramid_fn)?;
 
     // ---- torus() ----
-    let torus_fn = lua.create_function(|_, args: mlua::MultiValue| {
+    let torus_fn = lua.create_function(|lua, args: mlua::MultiValue| {
       let first = args.front().ok_or_else(|| {
         mlua::Error::RuntimeError("torus() requires arguments".to_string())
       })?;
@@ -704,9 +729,11 @@ pub fn execute_lua_with_path(
         let minor = table_get_f32(t, "r")
           .or_else(|| table_get_f32(t, "minor"))
           .unwrap_or(0.5);
-        let seg_major = table_segments(t, DEFAULT_SEGMENTS) as usize;
+        let facets = Facets::read(lua);
+        let seg_major = table_segments(t, &facets, major + minor) as usize;
         let seg_minor = table_get_u32(t, "segments_minor")
-          .unwrap_or(DEFAULT_SEGMENTS) as usize;
+          .unwrap_or_else(|| facets.segments(minor as f64))
+          as usize;
         // Torus via rotate_extrude of a translated circle
         let scad = Some(ScadNode::RotateExtrude {
           angle: 360.0,
@@ -742,16 +769,19 @@ pub fn execute_lua_with_path(
       } else if args.len() >= 2 {
         let major = lua_val_to_f32(&args[0]).unwrap_or(2.0);
         let minor = lua_val_to_f32(&args[1]).unwrap_or(0.5);
+        let facets = Facets::read(lua);
+        let seg_major = facets.segments((major + minor) as f64);
+        let seg_minor = facets.segments(minor as f64);
         let scad = Some(ScadNode::RotateExtrude {
           angle: 360.0,
-          segments: DEFAULT_SEGMENTS,
+          segments: seg_major,
           child: Box::new(ScadNode::Translate {
             x: major,
             y: 0.0,
             z: 0.0,
             child: Box::new(ScadNode::Circle {
               r: minor,
-              segments: DEFAULT_SEGMENTS,
+              segments: seg_minor,
             }),
           }),
         });
@@ -763,8 +793,8 @@ pub fn execute_lua_with_path(
               Some(CsgMesh::<()>::torus(
                 major,
                 minor,
-                DEFAULT_SEGMENTS as usize,
-                DEFAULT_SEGMENTS as usize,
+                seg_major as usize,
+                seg_minor as usize,
                 None,
               ))
             }
@@ -907,7 +937,7 @@ pub fn execute_lua_with_path(
     lua.globals().set("icosahedron", icosahedron_fn)?;
 
     // ---- ellipsoid() ----
-    let ellipsoid_fn = lua.create_function(|_, args: mlua::MultiValue| {
+    let ellipsoid_fn = lua.create_function(|lua, args: mlua::MultiValue| {
       let first = args.front().ok_or_else(|| {
         mlua::Error::RuntimeError("ellipsoid() requires arguments".to_string())
       })?;
@@ -922,7 +952,8 @@ pub fn execute_lua_with_path(
         let rx = table_get_f32(t, "rx").unwrap_or(1.0);
         let ry = table_get_f32(t, "ry").unwrap_or(1.0);
         let rz = table_get_f32(t, "rz").unwrap_or(1.0);
-        let segs = table_segments(t, DEFAULT_SEGMENTS) as usize;
+        let segs =
+          table_segments(t, &Facets::read(lua), rx.max(ry).max(rz)) as usize;
         let scad = Some(ScadNode::Scale {
           x: rx,
           y: ry,
@@ -952,14 +983,12 @@ pub fn execute_lua_with_path(
         let rx = lua_val_to_f32(&args[0]).unwrap_or(1.0);
         let ry = lua_val_to_f32(&args[1]).unwrap_or(1.0);
         let rz = lua_val_to_f32(&args[2]).unwrap_or(1.0);
+        let segments = Facets::read(lua).segments(rx.max(ry).max(rz) as f64);
         let scad = Some(ScadNode::Scale {
           x: rx,
           y: ry,
           z: rz,
-          child: Box::new(ScadNode::Sphere {
-            r: 1.0,
-            segments: DEFAULT_SEGMENTS,
-          }),
+          child: Box::new(ScadNode::Sphere { r: 1.0, segments }),
         });
         Ok(CsgGeometry {
           name: None,
@@ -970,8 +999,8 @@ pub fn execute_lua_with_path(
                 rx,
                 ry,
                 rz,
-                DEFAULT_SEGMENTS as usize,
-                DEFAULT_SEGMENTS as usize,
+                segments as usize,
+                segments as usize,
                 None,
               ))
             }
@@ -998,7 +1027,7 @@ pub fn execute_lua_with_path(
     // ==================================================================
 
     // ---- circle() ----
-    let circle_fn = lua.create_function(|_, args: mlua::MultiValue| {
+    let circle_fn = lua.create_function(|lua, args: mlua::MultiValue| {
       let first = args.front().ok_or_else(|| {
         mlua::Error::RuntimeError("circle() requires arguments".to_string())
       })?;
@@ -1013,7 +1042,7 @@ pub fn execute_lua_with_path(
         } else {
           t.get::<f32>(1).unwrap_or(1.0)
         };
-        let segments = table_segments(t, 32) as usize;
+        let segments = table_segments(t, &Facets::read(lua), radius) as usize;
         let scad = Some(ScadNode::Circle {
           r: radius,
           segments: segments as u32,
@@ -1033,15 +1062,20 @@ pub fn execute_lua_with_path(
         })
       } else {
         let radius = lua_val_to_f32(first).unwrap_or(1.0);
+        let segments = Facets::read(lua).segments(radius as f64);
         let scad = Some(ScadNode::Circle {
           r: radius,
-          segments: 32,
+          segments,
         });
         Ok(CsgSketch {
           sketch: {
             #[cfg(feature = "csgrs")]
             {
-              csgrs::sketch::Sketch::<()>::circle(radius, 32, None)
+              csgrs::sketch::Sketch::<()>::circle(
+                radius,
+                segments as usize,
+                None,
+              )
             }
             #[cfg(not(feature = "csgrs"))]
             {}
@@ -1501,144 +1535,151 @@ pub fn execute_lua_with_path(
     // ==================================================================
 
     // ---- import() ----
-    let import_fn = lua.create_function(|lua, args: mlua::MultiValue| {
-      let file = if let Some(LuaValue::String(s)) = args.front() {
-        s.to_str().map(|s| s.to_string()).unwrap_or_default()
-      } else {
-        return Err(mlua::Error::RuntimeError(
-          "import() requires a filename string".to_string(),
-        ));
-      };
-      let convexity = args
-        .get(1)
-        .and_then(lua_val_to_f32)
-        .map(|v| v as u32)
-        .unwrap_or(0);
-      let ext = std::path::Path::new(&file)
-        .extension()
-        .and_then(|e| e.to_str())
-        .map(|e| e.to_ascii_lowercase())
-        .unwrap_or_default();
-      let scad = Some(ScadNode::Import {
-        file: file.clone(),
-        convexity,
-      });
+    let assets = script_dir.map(std::path::Path::to_path_buf);
+    let import_fn =
+      lua.create_function(move |lua, args: mlua::MultiValue| {
+        let file = if let Some(LuaValue::String(s)) = args.front() {
+          resolve_asset(
+            assets.as_deref(),
+            s.to_str().map(|s| s.to_string()).unwrap_or_default(),
+          )
+        } else {
+          return Err(mlua::Error::RuntimeError(
+            "import() requires a filename string".to_string(),
+          ));
+        };
+        let convexity = args
+          .get(1)
+          .and_then(lua_val_to_f32)
+          .map(|v| v as u32)
+          .unwrap_or(0);
+        let ext = std::path::Path::new(&file)
+          .extension()
+          .and_then(|e| e.to_str())
+          .map(|e| e.to_ascii_lowercase())
+          .unwrap_or_default();
+        let scad = Some(ScadNode::Import {
+          file: file.clone(),
+          convexity,
+        });
 
-      // 2D formats yield a sketch so linear_extrude() etc. are available.
-      // The csgrs sketch stays empty (csgrs cannot parse arbitrary SVG/DXF);
-      // SVG is tessellated by the Manifold backend (svg_import), and the
-      // OpenSCAD backend passes the import through to OpenSCAD.
-      if ext == "svg" || ext == "dxf" {
-        let sketch = CsgSketch {
-          sketch: {
+        // 2D formats yield a sketch so linear_extrude() etc. are available.
+        // The csgrs sketch stays empty (csgrs cannot parse arbitrary SVG/DXF);
+        // SVG is tessellated by the Manifold backend (svg_import), and the
+        // OpenSCAD backend passes the import through to OpenSCAD.
+        if ext == "svg" || ext == "dxf" {
+          let sketch = CsgSketch {
+            sketch: {
+              #[cfg(feature = "csgrs")]
+              {
+                crate::geometry::empty_sketch()
+              }
+              #[cfg(not(feature = "csgrs"))]
+              {}
+            },
+            color: None,
+            material: None,
+            scad,
+          };
+          return Ok(LuaValue::UserData(lua.create_userdata(sketch)?));
+        }
+
+        let geometry = CsgGeometry {
+          name: None,
+          mesh: {
             #[cfg(feature = "csgrs")]
             {
-              crate::geometry::empty_sketch()
+              Some(CsgMesh::<()>::cuboid(0.001, 0.001, 0.001, None))
             }
             #[cfg(not(feature = "csgrs"))]
-            {}
+            {
+              None
+            }
           },
           color: None,
           material: None,
           scad,
         };
-        return Ok(LuaValue::UserData(lua.create_userdata(sketch)?));
-      }
-
-      let geometry = CsgGeometry {
-        name: None,
-        mesh: {
-          #[cfg(feature = "csgrs")]
-          {
-            Some(CsgMesh::<()>::cuboid(0.001, 0.001, 0.001, None))
-          }
-          #[cfg(not(feature = "csgrs"))]
-          {
-            None
-          }
-        },
-        color: None,
-        material: None,
-        scad,
-      };
-      Ok(LuaValue::UserData(lua.create_userdata(geometry)?))
-    })?;
+        Ok(LuaValue::UserData(lua.create_userdata(geometry)?))
+      })?;
     lua.globals().set("import", import_fn)?;
 
     // ---- surface() ----
-    let surface_fn = lua.create_function(|_, args: mlua::MultiValue| {
-      let (file, center, convexity, invert) = match args.front() {
-        // Table form: surface{ "heightmap.png", center = true, invert = true }
-        Some(LuaValue::Table(t)) => {
-          check_table_keys(
-            t,
-            "surface",
-            &["file", "center", "convexity", "invert"],
-          )?;
-          let file: String = t
-            .get::<Option<String>>("file")?
-            .or(t.get::<Option<String>>(1)?)
-            .ok_or_else(|| {
-              mlua::Error::RuntimeError(
-                "surface() requires a filename string".to_string(),
-              )
-            })?;
-          let center = t.get::<Option<bool>>("center")?.unwrap_or(false);
-          let convexity = t.get::<Option<u32>>("convexity")?.unwrap_or(0);
-          let invert = t.get::<Option<bool>>("invert")?.unwrap_or(false);
-          (file, center, convexity, invert)
-        }
-        // Positional form: surface(file, center, convexity, invert)
-        Some(LuaValue::String(s)) => {
-          let file = s.to_str().map(|s| s.to_string()).unwrap_or_default();
-          let as_bool = |v: Option<&LuaValue>| {
-            v.and_then(|v| {
-              if let LuaValue::Boolean(b) = v {
-                Some(*b)
-              } else {
-                None
-              }
-            })
-            .unwrap_or(false)
-          };
-          let center = as_bool(args.get(1));
-          let convexity = args
-            .get(2)
-            .and_then(lua_val_to_f32)
-            .map(|v| v as u32)
-            .unwrap_or(0);
-          let invert = as_bool(args.get(3));
-          (file, center, convexity, invert)
-        }
-        _ => {
-          return Err(mlua::Error::RuntimeError(
-            "surface() requires a filename string".to_string(),
-          ));
-        }
-      };
-      let scad = Some(ScadNode::Surface {
-        file,
-        center,
-        convexity,
-        invert,
-      });
-      Ok(CsgGeometry {
-        name: None,
-        mesh: {
-          #[cfg(feature = "csgrs")]
-          {
-            Some(CsgMesh::<()>::cuboid(0.001, 0.001, 0.001, None))
+    let assets = script_dir.map(std::path::Path::to_path_buf);
+    let surface_fn =
+      lua.create_function(move |_, args: mlua::MultiValue| {
+        let (file, center, convexity, invert) = match args.front() {
+          // Table form: surface{ "heightmap.png", center = true, invert = true }
+          Some(LuaValue::Table(t)) => {
+            check_table_keys(
+              t,
+              "surface",
+              &["file", "center", "convexity", "invert"],
+            )?;
+            let file: String = t
+              .get::<Option<String>>("file")?
+              .or(t.get::<Option<String>>(1)?)
+              .ok_or_else(|| {
+                mlua::Error::RuntimeError(
+                  "surface() requires a filename string".to_string(),
+                )
+              })?;
+            let center = t.get::<Option<bool>>("center")?.unwrap_or(false);
+            let convexity = t.get::<Option<u32>>("convexity")?.unwrap_or(0);
+            let invert = t.get::<Option<bool>>("invert")?.unwrap_or(false);
+            (file, center, convexity, invert)
           }
-          #[cfg(not(feature = "csgrs"))]
-          {
-            None
+          // Positional form: surface(file, center, convexity, invert)
+          Some(LuaValue::String(s)) => {
+            let file = s.to_str().map(|s| s.to_string()).unwrap_or_default();
+            let as_bool = |v: Option<&LuaValue>| {
+              v.and_then(|v| {
+                if let LuaValue::Boolean(b) = v {
+                  Some(*b)
+                } else {
+                  None
+                }
+              })
+              .unwrap_or(false)
+            };
+            let center = as_bool(args.get(1));
+            let convexity = args
+              .get(2)
+              .and_then(lua_val_to_f32)
+              .map(|v| v as u32)
+              .unwrap_or(0);
+            let invert = as_bool(args.get(3));
+            (file, center, convexity, invert)
           }
-        },
-        color: None,
-        material: None,
-        scad,
-      })
-    })?;
+          _ => {
+            return Err(mlua::Error::RuntimeError(
+              "surface() requires a filename string".to_string(),
+            ));
+          }
+        };
+        let scad = Some(ScadNode::Surface {
+          file: resolve_asset(assets.as_deref(), file),
+          center,
+          convexity,
+          invert,
+        });
+        Ok(CsgGeometry {
+          name: None,
+          mesh: {
+            #[cfg(feature = "csgrs")]
+            {
+              Some(CsgMesh::<()>::cuboid(0.001, 0.001, 0.001, None))
+            }
+            #[cfg(not(feature = "csgrs"))]
+            {
+              None
+            }
+          },
+          color: None,
+          material: None,
+          scad,
+        })
+      })?;
     lua.globals().set("surface", surface_fn)?;
 
     // ==================================================================
@@ -3407,6 +3448,30 @@ mod tests {
   // =========================================================================
   // Import and surface (ScadNode-only)
   // =========================================================================
+
+  #[test]
+  fn import_looks_next_to_the_script_first() {
+    let dir = std::env::temp_dir()
+      .join(format!("luacad-import-test-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("part.stl"), "").unwrap();
+    let script = dir.join("model.lua");
+    let imported = |code: &str| {
+      let geoms = execute_lua_with_path(code, Some(&script)).unwrap();
+      match geoms[0].scad.clone().unwrap() {
+        ScadNode::Import { file, .. } => file,
+        ScadNode::Surface { file, .. } => file,
+        other => panic!("expected a file, got {other:?}"),
+      }
+    };
+    let found = dir.join("part.stl").canonicalize().unwrap();
+    let found = found.to_string_lossy();
+    assert_eq!(imported("render(import('part.stl'))"), found);
+    assert_eq!(imported("render(surface('part.stl'))"), found);
+    // A file that is not there keeps its name, for the error to quote.
+    assert_eq!(imported("render(import('gone.stl'))"), "gone.stl");
+    std::fs::remove_dir_all(&dir).unwrap();
+  }
 
   #[test]
   fn import_basic() {

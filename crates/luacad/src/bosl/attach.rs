@@ -70,6 +70,8 @@ pub struct Attachable {
   pub offset: V3,
   /// Shape-specific named anchors, such as a bottlecap's `"tamper-ring"`.
   pub named: Vec<(String, V3)>,
+  /// Anchor directions that do not sit where the geometry would put them.
+  pub overrides: Vec<(V3, V3)>,
 }
 
 impl Attachable {
@@ -79,6 +81,7 @@ impl Attachable {
       cp: CENTER,
       offset: CENTER,
       named: Vec::new(),
+      overrides: Vec::new(),
     }
   }
 
@@ -97,6 +100,12 @@ impl Attachable {
     self
   }
 
+  /// Place one anchor direction by hand.
+  pub fn with_override(mut self, anchor: V3, pos: V3) -> Attachable {
+    self.overrides.push((anchor, pos));
+    self
+  }
+
   /// Whether this geometry lives in the XY plane.
   pub fn is_2d(&self) -> bool {
     matches!(
@@ -107,6 +116,10 @@ impl Attachable {
 
   /// The point an anchor direction names on this geometry.
   pub fn anchor_pos(&self, anchor: V3) -> V3 {
+    if let Some((_, pos)) = self.overrides.iter().find(|(a, _)| *a == anchor) {
+      return *pos;
+    }
+
     // A zero component must not pick up the shape's offset, or a centred
     // anchor would drift off the centre line.
     let offset = [
@@ -336,7 +349,9 @@ pub fn reorient(
   reorient_at(node, args, attachable, anchor)
 }
 
-fn reorient_at(
+/// Place a built shape by an anchor the caller has already resolved, for the
+/// shapes whose default is one of their named anchors.
+pub fn reorient_at(
   node: ScadNode,
   args: &Args,
   attachable: &Attachable,

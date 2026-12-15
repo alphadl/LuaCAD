@@ -242,8 +242,9 @@ function Sketch:offset(delta, chamfer) end
 ---corners.
 ---@param r number
 ---@param chamfer? boolean Default: false
+---@param segments? integer Segments a full circle is rounded with. Default: `settings`
 ---@return luacad.Sketch
-function Sketch:offsetradius(r, chamfer) end
+function Sketch:offsetradius(r, chamfer, segments) end
 
 ---The convex hull.
 ---@return luacad.Sketch
@@ -430,7 +431,7 @@ function cube(size) end
 ---@field [1]? number Radius.
 ---@field r? number Radius.
 ---@field d? number Diameter.
----@field segments? integer Number of segments around.
+---@field segments? integer Number of segments around. Default: `settings`, or 32
 ---@field fn? integer Alias of `segments`.
 
 ---A sphere centered on the origin.
@@ -453,7 +454,7 @@ function sphere(r, segments) end
 ---@field d? number Diameter.
 ---@field d1? number Bottom diameter.
 ---@field d2? number Top diameter.
----@field segments? integer Number of segments around.
+---@field segments? integer Number of segments around. Default: `settings`, or 32
 ---@field fn? integer Alias of `segments`.
 ---@field center? boolean Center along Z. Default: false
 
@@ -836,10 +837,13 @@ function concat(a, b) end
 -- ---------------------------------------------------------------------------
 
 ---Global settings, the counterparts of OpenSCAD's special variables.
+---
+---`fn`, `fa` and `fs` apply to every shape created after they are set. While
+---all three are at their defaults, LuaCAD's own round shapes have 32 segments.
 ---@class luacad.Settings
 ---@field fa number Minimum angle of a fragment, in degrees (`$fa`). Default: 12
 ---@field fs number Minimum size of a fragment (`$fs`). Default: 2
----@field fn number Fixed number of fragments; 0 uses `fa`/`fs` (`$fn`). Default: 0
+---@field fn number Segments of a full circle; 0 uses `fa`/`fs` (`$fn`). Default: 0
 ---@field t number Animation step, 0 to 1 (`$t`). Default: 0
 ---@field vpr number[] Viewport rotation (`$vpr`).
 ---@field vpt number[] Viewport translation (`$vpt`).

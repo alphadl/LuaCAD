@@ -10,6 +10,8 @@ use nalgebra::{Matrix4, Vector3};
 #[cfg(feature = "csgrs")]
 use std::sync::OnceLock;
 
+use crate::facets::Facets;
+
 use crate::material::{MaterialSpec, parse_material_args};
 use crate::scad_export::ScadNode;
 
@@ -1226,6 +1228,12 @@ pub struct CsgSketch {
   pub scad: Option<ScadNode>,
 }
 
+/// The segments of a full revolution when the call does not say. How far the
+/// outline reaches is not known here, so `settings.fs` plays no part.
+fn revolve_segments(lua: &mlua::Lua) -> usize {
+  Facets::read(lua).segments(f64::INFINITY) as usize
+}
+
 impl UserData for CsgSketch {
   fn add_methods<M: UserDataMethods<Self>>(methods: &mut M) {
     // --- Transformations ---
@@ -1331,6 +1339,7 @@ impl UserData for CsgSketch {
           delta: Some(d),
           r: None,
           chamfer,
+          segments: None,
           child: Box::new(s.clone()),
         });
         Ok(CsgSketch {
@@ -1351,12 +1360,17 @@ impl UserData for CsgSketch {
 
     methods.add_method(
       "offsetradius",
-      |_, this, (r, chamfer): (f32, Option<bool>)| {
+      |lua, this, args: (f32, Option<bool>, Option<u32>)| {
+        let (r, chamfer, segments) = args;
         let chamfer = chamfer.unwrap_or(false);
+        let segments = segments
+          .filter(|n| *n > 0)
+          .or_else(|| Facets::read(lua).changed_segments(r as f64));
         let scad = this.scad.as_ref().map(|s| ScadNode::Offset {
           delta: None,
           r: Some(r),
           chamfer,
+          segments,
           child: Box::new(s.clone()),
         });
         Ok(CsgSketch {
@@ -1483,44 +1497,47 @@ impl UserData for CsgSketch {
       })
     });
 
-    methods.add_method("rotate_extrude", |_, this, args: mlua::MultiValue| {
-      let angle = args.front().and_then(lua_val_to_f32).unwrap_or(360.0);
-      let segments = args
-        .get(1)
-        .and_then(lua_val_to_f32)
-        .map(|v| v as usize)
-        .unwrap_or(32);
-      let scad = this.scad.as_ref().map(|s| ScadNode::RotateExtrude {
-        angle,
-        segments: segments as u32,
-        child: Box::new(s.clone()),
-      });
-      #[cfg(feature = "csgrs")]
-      let mesh = Some(
-        this
-          .sketch
-          .revolve(angle, segments)
-          .map_err(|e| mlua::Error::RuntimeError(format!("{e:?}")))?,
-      );
-      #[cfg(not(feature = "csgrs"))]
-      let mesh = None;
-      Ok(CsgGeometry {
-        mesh,
-        color: this.color,
-        material: this.material,
-        scad,
-        name: None,
-      })
-    });
+    methods.add_method(
+      "rotate_extrude",
+      |lua, this, args: mlua::MultiValue| {
+        let angle = args.front().and_then(lua_val_to_f32).unwrap_or(360.0);
+        let segments = args
+          .get(1)
+          .and_then(lua_val_to_f32)
+          .map(|v| v as usize)
+          .unwrap_or_else(|| revolve_segments(lua));
+        let scad = this.scad.as_ref().map(|s| ScadNode::RotateExtrude {
+          angle,
+          segments: segments as u32,
+          child: Box::new(s.clone()),
+        });
+        #[cfg(feature = "csgrs")]
+        let mesh = Some(
+          this
+            .sketch
+            .revolve(angle, segments)
+            .map_err(|e| mlua::Error::RuntimeError(format!("{e:?}")))?,
+        );
+        #[cfg(not(feature = "csgrs"))]
+        let mesh = None;
+        Ok(CsgGeometry {
+          mesh,
+          color: this.color,
+          material: this.material,
+          scad,
+          name: None,
+        })
+      },
+    );
 
     // Alias
-    methods.add_method("rotateextrude", |_, this, args: mlua::MultiValue| {
+    methods.add_method("rotateextrude", |lua, this, args: mlua::MultiValue| {
       let angle = args.front().and_then(lua_val_to_f32).unwrap_or(360.0);
       let segments = args
         .get(1)
         .and_then(lua_val_to_f32)
         .map(|v| v as usize)
-        .unwrap_or(32);
+        .unwrap_or_else(|| revolve_segments(lua));
       let scad = this.scad.as_ref().map(|s| ScadNode::RotateExtrude {
         angle,
         segments: segments as u32,

@@ -20,6 +20,7 @@ use crate::scad_export::ScadNode;
 
 fn as_geometry(
   lua: &Lua,
+  a: &Args,
   module: &'static str,
   function: &'static str,
   native: ScadNode,
@@ -27,7 +28,7 @@ fn as_geometry(
   let scad = crate::bosl::bosl_node_with_children(
     module,
     function,
-    String::new(),
+    a.scad_args().to_string(),
     vec![],
     Some(native),
   );
@@ -83,7 +84,7 @@ fn placed(
     shift: [0.0, 0.0],
     axis: [0.0, 0.0, 1.0],
   });
-  as_geometry(lua, module, function, reorient(node, a, &attachable)?)
+  as_geometry(lua, a, module, function, reorient(node, a, &attachable)?)
 }
 
 // ---------------------------------------------------------------------------
@@ -992,7 +993,7 @@ fn wiring(lua: &Lua, a: &Args) -> LuaResult<LuaValue> {
       .collect();
     wires.push(Vnf::vertex_array(&rows, Caps::BOTH, true, false).to_node());
   }
-  as_geometry(lua, "wiring.scad", "wiring", ScadNode::Union(wires))
+  as_geometry(lua, a, "wiring.scad", "wiring", ScadNode::Union(wires))
 }
 
 // ---------------------------------------------------------------------------

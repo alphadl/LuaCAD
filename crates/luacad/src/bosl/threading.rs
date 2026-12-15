@@ -40,6 +40,7 @@ fn as_geometry(
 
 fn as_sketch(
   lua: &Lua,
+  a: &Args,
   module: &'static str,
   function: &'static str,
   native: ScadNode,
@@ -47,7 +48,7 @@ fn as_sketch(
   let scad = crate::bosl::bosl_node_with_children(
     module,
     function,
-    String::new(),
+    a.scad_args().to_string(),
     vec![],
     Some(native),
   );
@@ -667,18 +668,14 @@ fn iso_profile(_a: &Args) -> Option<Vec<[f64; 2]>> {
 
 /// The ISO 68-1 thread form, as a profile in pitch units.
 ///
-/// The triangle is truncated to 5/8 of its height at the crest and rounded
-/// off at the root, which is what gives the familiar flat-topped shape.
+/// The flanks of a 60 degree triangle, cut off an eighth of the pitch wide at
+/// the crest and a quarter of it wide at the root.
 pub fn iso_thread_profile() -> Vec<[f64; 2]> {
   let h = 3f64.sqrt() / 2.0;
   let depth = 5.0 / 8.0 * h;
-  let flat = 1.0 / 8.0;
-  vec![
-    [-0.5 + flat / 2.0, -depth],
-    [-1.0 / 16.0, 0.0],
-    [1.0 / 16.0, 0.0],
-    [0.5 - flat / 2.0, -depth],
-  ]
+  let crest = 1.0 / 16.0;
+  let root = 0.5 - 1.0 / 8.0;
+  vec![[-root, -depth], [-crest, 0.0], [crest, 0.0], [root, -depth]]
 }
 
 /// Sweep a thread of the given form, for the screw tables to build with.
@@ -1038,6 +1035,7 @@ fn torx_mask2d(lua: &Lua, a: &Args) -> LuaResult<LuaValue> {
   });
   as_sketch(
     lua,
+    a,
     "screw_drive.scad",
     "torx_mask2d",
     reorient(crate::bosl::shapes2d::path_node(&path), a, &attachable)?,

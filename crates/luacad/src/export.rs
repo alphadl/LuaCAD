@@ -1737,9 +1737,7 @@ pub fn materialize_scad_manifold(
 /// the geometry backend, so a rounded corner has the same vertices whichever
 /// of the two renders it.
 fn openscad_segments(r: f64) -> u32 {
-  let by_angle: f64 = 360.0 / 12.0;
-  let by_length = r.abs() * 2.0 * std::f64::consts::PI / 2.0;
-  by_angle.min(by_length).ceil().max(5.0) as u32
+  crate::facets::Facets::default().fragments(r)
 }
 
 /// Recursively evaluate the 2D part of a ScadNode tree into a Manifold
@@ -1933,6 +1931,7 @@ pub fn materialize_scad_cross_section(
       delta,
       r,
       chamfer,
+      segments,
       child,
     } => {
       let cs = materialize_scad_cross_section(child);
@@ -1952,7 +1951,7 @@ pub fn materialize_scad_cross_section(
       // A rounded corner is facetted the way OpenSCAD facets one, so an
       // offset shape has the same vertex count either backend renders it.
       let segments = if r.is_some() {
-        openscad_segments(dist.abs() as f64) as i32
+        segments.unwrap_or_else(|| openscad_segments(dist as f64)) as i32
       } else {
         0
       };
@@ -4365,6 +4364,7 @@ mod cross_section_tests {
         delta: None,
         r: Some(2.0),
         chamfer: false,
+        segments: None,
         child: Box::new(square(10.0, 10.0, false)),
       },
       1.0,

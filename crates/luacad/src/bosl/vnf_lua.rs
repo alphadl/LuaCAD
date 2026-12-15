@@ -502,7 +502,7 @@ fn vnf_polyhedron(lua: &Lua, a: &Args) -> LuaResult<LuaValue> {
   let scad = crate::bosl::bosl_node_with_children(
     "std.scad",
     "vnf_polyhedron",
-    String::new(),
+    a.scad_args().to_string(),
     vec![],
     Some(node),
   );
@@ -538,7 +538,7 @@ fn vnf_wireframe(lua: &Lua, a: &Args) -> LuaResult<LuaValue> {
   let scad = crate::bosl::bosl_node_with_children(
     "std.scad",
     "vnf_wireframe",
-    String::new(),
+    a.scad_args().to_string(),
     vec![],
     Some(ScadNode::Union(bars)),
   );

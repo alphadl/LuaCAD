@@ -20,13 +20,14 @@ const EPS: f64 = 1e-9;
 
 fn as_geometry(
   lua: &Lua,
+  a: &Args,
   function: &'static str,
   native: ScadNode,
 ) -> LuaResult<LuaValue> {
   let scad = crate::bosl::bosl_node_with_children(
     "screws.scad",
     function,
-    String::new(),
+    a.scad_args().to_string(),
     vec![],
     Some(native),
   );
@@ -708,6 +709,7 @@ fn screw(lua: &Lua, a: &Args) -> LuaResult<LuaValue> {
   let widest = s.diameter.max(s.head_diam_full());
   as_geometry(
     lua,
+    a,
     "screw",
     centred(a, node, -length, s.head_height, widest)?,
   )
@@ -722,11 +724,15 @@ fn screw_head(lua: &Lua, a: &Args) -> LuaResult<LuaValue> {
   } else {
     (0.0, s.head_height)
   };
-  as_geometry(
-    lua,
-    "screw_head",
-    centred(a, node, bottom, top, s.head_diam_full())?,
-  )
+  // BOSL2's `screw_head()` takes the struct `screw_info()` returns rather than
+  // a screw's name, so there is no call to export and the shape goes as it is.
+  Ok(LuaValue::UserData(lua.create_userdata(CsgGeometry {
+    name: None,
+    mesh: None,
+    color: None,
+    material: None,
+    scad: Some(centred(a, node, bottom, top, s.head_diam_full())?),
+  })?))
 }
 
 fn screw_hole(lua: &Lua, a: &Args) -> LuaResult<LuaValue> {
@@ -775,6 +781,7 @@ fn screw_hole(lua: &Lua, a: &Args) -> LuaResult<LuaValue> {
   let widest = d.max(s.head_diam_full());
   as_geometry(
     lua,
+    a,
     "screw_hole",
     centred(a, node, -length, s.head_height, widest)?,
   )
@@ -809,6 +816,7 @@ fn shoulder_screw(lua: &Lua, a: &Args) -> LuaResult<LuaValue> {
   let widest = d.max(s.head_diam_full());
   as_geometry(
     lua,
+    a,
     "shoulder_screw",
     centred(
       a,
@@ -851,6 +859,7 @@ fn nut(lua: &Lua, a: &Args) -> LuaResult<LuaValue> {
   };
   as_geometry(
     lua,
+    a,
     "nut",
     centred(
       a,
@@ -886,6 +895,7 @@ fn nut_trap_inline(lua: &Lua, a: &Args) -> LuaResult<LuaValue> {
   };
   as_geometry(
     lua,
+    a,
     "nut_trap_inline",
     centred(a, node, -length / 2.0, length / 2.0, width)?,
   )
@@ -962,6 +972,7 @@ fn nut_trap_side(lua: &Lua, a: &Args) -> LuaResult<LuaValue> {
   .with_offset([trap_width / 2.0 - half / 2.0, 0.0, 0.0]);
   as_geometry(
     lua,
+    a,
     "nut_trap_side",
     reorient_default(node, a, &attachable, [0.0, 0.0, -1.0], [0.0, 0.0, -1.0])?,
   )

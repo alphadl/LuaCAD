@@ -1339,7 +1339,7 @@ fn read_child(args: &Args) -> LuaResult<ScadNode> {
   }
 }
 
-fn offset_r(child: ScadNode, r: f64) -> ScadNode {
+fn offset_r(args: &Args, child: ScadNode, r: f64) -> ScadNode {
   if r == 0.0 {
     return child;
   }
@@ -1347,6 +1347,7 @@ fn offset_r(child: ScadNode, r: f64) -> ScadNode {
     delta: None,
     r: Some(r as f32),
     chamfer: false,
+    segments: Some(args.segments(r)),
     child: Box::new(child),
   }
 }
@@ -1359,6 +1360,7 @@ fn offset_delta(child: ScadNode, delta: f64, chamfer: bool) -> ScadNode {
     delta: Some(delta as f32),
     r: None,
     chamfer,
+    segments: None,
     child: Box::new(child),
   }
 }
@@ -1368,8 +1370,9 @@ fn offset_delta(child: ScadNode, delta: f64, chamfer: bool) -> ScadNode {
 /// Growing then shrinking rounds the convex corners and leaves the concave
 /// ones; the chamfered inward step first keeps the concave corners from
 /// being rounded when only `or` was asked for.
-fn round2d_node(child: ScadNode, or: f64, ir: f64) -> ScadNode {
-  offset_r(offset_r(offset_delta(child, ir, true), -ir - or), or)
+fn round2d_node(args: &Args, child: ScadNode, or: f64, ir: f64) -> ScadNode {
+  let grown = offset_delta(child, ir, true);
+  offset_r(args, offset_r(args, grown, -ir - or), or)
 }
 
 /// One radius given as either a single number or `[convex, concave]`.
@@ -1410,7 +1413,7 @@ fn round2d(lua: &mlua::Lua, args: &Args) -> LuaResult<mlua::Value> {
   let or = args.num("or").or(r).unwrap_or(0.0);
   let ir = args.num("ir").or(r).unwrap_or(0.0);
   let child = read_child(args)?;
-  let native = round2d_node(child.clone(), or, ir);
+  let native = round2d_node(args, child.clone(), or, ir);
   sketch_value(
     lua,
     "round2d",
@@ -1436,11 +1439,13 @@ fn shell2d(lua: &mlua::Lua, args: &Args) -> LuaResult<mlua::Value> {
 
   let native = ScadNode::Difference(vec![
     round2d_node(
+      args,
       offset_delta(child.clone(), thickness[1], false),
       orad[0],
       orad[1],
     ),
     round2d_node(
+      args,
       offset_delta(child.clone(), thickness[0], false),
       irad[1],
       irad[0],

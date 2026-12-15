@@ -1,5 +1,6 @@
 pub mod bosl;
 pub mod export;
+pub mod facets;
 pub mod geometry;
 pub mod linter;
 pub mod lua_engine;

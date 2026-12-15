@@ -124,6 +124,9 @@ pub enum ScadNode {
     delta: Option<f32>,
     r: Option<f32>,
     chamfer: bool,
+    /// Segments a full circle of radius `r` is rounded with. `None` leaves
+    /// that to OpenSCAD's defaults.
+    segments: Option<u32>,
     child: Box<ScadNode>,
   },
   Projection {
@@ -665,6 +668,7 @@ impl ScadNode {
         delta,
         r,
         chamfer,
+        segments,
         child,
       } => {
         write_indent(out, depth);
@@ -676,7 +680,8 @@ impl ScadNode {
           "delta = 0".to_string()
         };
         let chamfer_str = if *chamfer { ", chamfer = true" } else { "" };
-        let _ = writeln!(out, "offset({}{}) {{", param, chamfer_str);
+        let fn_str = segments.map_or(String::new(), |n| format!(", $fn = {n}"));
+        let _ = writeln!(out, "offset({param}{chamfer_str}{fn_str}) {{");
         child.write_to(out, depth + 1);
         write_indent(out, depth);
         out.push_str("}\n");
