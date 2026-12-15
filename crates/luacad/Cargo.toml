@@ -15,10 +15,13 @@ categories = ["graphics", "command-line-utilities"]
 # `raytrace` is on by default for the CLI; `luacad-wasm` opts out because
 # prime-core's rand/getrandom dependency does not build on wasm32. The
 # workspace dependency turns the defaults off for that reason, so the other
-# members name the features they want — anything added to `default` here has
-# to be added to their `features` lists as well.
-default = ["raytrace"]
+# members name the features they want — anything added to `default` here that
+# they need has to be added to their `features` lists as well.
+default = ["mcp", "raytrace"]
 csgrs = ["dep:csgrs"]
+# The `luacad mcp` subcommand. Only the CLI has it, so Studio and the wasm
+# engine do without its async runtime.
+mcp = ["dep:base64", "dep:rmcp", "dep:tempfile", "dep:tokio"]
 raytrace = ["dep:prime-core"]
 
 [dependencies]
@@ -51,6 +54,11 @@ roxmltree = "0.21"
 openrscad-syntax = { workspace = true }
 openrscad-ir = { workspace = true }
 openrscad-eval = { workspace = true }
+# The Model Context Protocol server behind `luacad mcp`.
+base64 = { version = "0.22", optional = true }
+rmcp = { version = "3.12", default-features = false, features = ["macros", "server", "transport-io"], optional = true }
+tempfile = { version = "3", optional = true }
+tokio = { version = "1", features = ["io-util", "macros", "process", "rt", "signal", "time"], optional = true }
 
 [dev-dependencies]
 insta = "1"

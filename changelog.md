@@ -8,6 +8,18 @@ so that the CLI and Studio can share them; they are internal and may change in
 any release.
 
 
+## Unreleased
+
+### Added
+
+- `luacad mcp` serves LuaCAD to AI assistants over the [Model Context
+  Protocol]. Its tools run a model and report its dimensions, render it to an
+  image, export it, lint it and look up the API. A model runs in a process of
+  its own, with a time limit set by `--timeout`.
+
+[Model Context Protocol]: https://modelcontextprotocol.io
+
+
 ## 2026-12-10 - 1.3.0
 
 ### Added

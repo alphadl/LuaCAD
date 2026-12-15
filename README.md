@@ -79,6 +79,7 @@ luacad render model.lua preview.png   # Render to a PNG image
 luacad info model.lua                 # Print triangle counts and bounding box
 luacad lint model.lua                 # Lint with selene (also takes directories)
 luacad lsp init                       # Set up editor completion (lua-language-server)
+luacad mcp                            # Serve AI assistants (Model Context Protocol)
 luacad run model.lua                  # Execute (side-effects only)
 ```
 
@@ -126,6 +127,47 @@ from the BOSL2 documentation.
 Rerun the command after upgrading LuaCAD so they match the new version.
 
 [lua-language-server]: https://luals.github.io
+
+
+### AI assistants
+
+`luacad mcp` is a [Model Context Protocol][MCP] server on stdio. It lets an
+assistant write a model, look at it and export it. For Claude Code:
+
+```sh
+claude mcp add luacad -- luacad mcp
+```
+
+Other clients take the same command in their configuration file:
+
+```json
+{
+  "mcpServers": {
+    "luacad": { "command": "luacad", "args": ["mcp"] }
+  }
+}
+```
+
+| Tool       | Purpose                                                    |
+| ---------- | ---------------------------------------------------------- |
+| `info`     | Run a model, report its size, triangles and printed output |
+| `render`   | Return an image of it, from any side                       |
+| `convert`  | Export it to any of the [supported formats][formats]       |
+| `lint`     | Check a script without running it                          |
+| `api_docs` | Look up or search the LuaCAD and `bosl` API                |
+
+Models are passed as source code or as the path of a `.lua` or `.scad` file.
+A client that does not start the server in the project directory, such as a
+desktop app, has to use absolute paths or the `working_dir` argument.
+A model that runs for longer than two minutes is stopped;
+`luacad mcp --timeout <seconds>` changes that.
+
+**Scripts are not sandboxed.** They have Lua's `io` and `os` libraries, so
+allowing an assistant to use `info`, `render` or `convert` without asking
+allows it to run any program and change any file that you can.
+
+[MCP]: https://modelcontextprotocol.io
+[formats]: #supported-export-formats
 
 
 ### Studio

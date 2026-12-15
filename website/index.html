@@ -133,7 +133,8 @@ luacad watch model.lua output.3mf     # Rebuild on file changes
 luacad render model.lua preview.png   # Render to a PNG image
 luacad info model.lua                 # Print triangle counts and bounding box
 luacad lint model.lua                 # Lint with selene (also takes directories)
-luacad run model.lua                  # Execute (side-effects only)</code></pre>
+luacad run model.lua                  # Execute (side-effects only)
+luacad mcp                            # Serve AI assistants (Model Context Protocol)</code></pre>
       <p><code>convert</code> and <code>watch</code> infer the format from the
         output extension; <code>--format &lt;fmt&gt;</code> overrides it, and
         <code>--via-openscad</code> hands the export to an installed OpenSCAD

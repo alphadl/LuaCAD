@@ -111,6 +111,18 @@ enum Command {
   /// Editor support through lua-language-server
   #[command(subcommand)]
   Lsp(LspCommand),
+  /// Serve LuaCAD to AI assistants over the Model Context Protocol (stdio)
+  #[cfg(feature = "mcp")]
+  Mcp {
+    /// Seconds a model may run for before a tool call gives up on it
+    #[arg(
+      long,
+      value_name = "seconds",
+      default_value_t = 120,
+      value_parser = clap::value_parser!(u64).range(1..)
+    )]
+    timeout: u64,
+  },
 }
 
 #[derive(Subcommand)]
@@ -717,7 +729,7 @@ fn main_impl() -> ExitCode {
   // when it really names a script — otherwise clap reports it as an unknown
   // subcommand, which beats "No such file or directory".
   const COMMANDS: &[&str] = &[
-    "run", "info", "lint", "convert", "render", "watch", "lsp", "help",
+    "run", "info", "lint", "convert", "render", "watch", "lsp", "mcp", "help",
   ];
   if let Some(first) = argv.get(1).and_then(|a| a.to_str())
     && !first.starts_with('-')
@@ -751,6 +763,19 @@ fn main_impl() -> ExitCode {
     ),
     Command::Watch(args) => cmd_watch(args),
     Command::Lsp(LspCommand::Init { dir }) => cmd_lsp_init(dir),
+    #[cfg(feature = "mcp")]
+    Command::Mcp { timeout } => cmd_mcp(*timeout),
+  }
+}
+
+#[cfg(feature = "mcp")]
+fn cmd_mcp(timeout: u64) -> ExitCode {
+  match luacad::mcp::serve(std::time::Duration::from_secs(timeout)) {
+    Ok(()) => ExitCode::SUCCESS,
+    Err(e) => {
+      eprintln!("{e}");
+      ExitCode::FAILURE
+    }
   }
 }
 

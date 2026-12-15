@@ -5,6 +5,8 @@ pub mod linter;
 pub mod lua_engine;
 pub mod lua_types;
 pub mod material;
+#[cfg(feature = "mcp")]
+pub mod mcp;
 pub mod mesh_import;
 #[cfg(feature = "raytrace")]
 pub mod raytrace;

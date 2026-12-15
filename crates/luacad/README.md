@@ -25,6 +25,7 @@ luacad render model.lua preview.png   # Render to a PNG image
 luacad watch model.lua output.stl     # Rebuild on file changes
 luacad info model.lua                 # Print geometry metadata
 luacad lint model.lua                 # Lint with selene
+luacad mcp                            # Serve AI assistants (Model Context Protocol)
 luacad --help                         # Show the subcommands and exit
 luacad --version                      # Show the version and exit
 ```
