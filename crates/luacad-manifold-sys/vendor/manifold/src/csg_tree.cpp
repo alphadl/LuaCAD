@@ -107,6 +107,10 @@ std::shared_ptr<CsgNode> CsgLeafNode::Transform(const mat3x4& m) const {
 CsgNodeType CsgLeafNode::GetNodeType() const { return CsgNodeType::Leaf; }
 
 Box CsgLeafNode::GetBoundingBox() const {
+  // LuaCAD: the box of an empty mesh is infinite, and transforming that gives
+  // NaN, which a union takes over from any empty operand. Such a union then
+  // overlaps nothing, so subtracting it has no effect.
+  if (pImpl_->IsEmpty()) return Box();
   // Compute transformed bounding box without triggering full mesh transform.
   // This is an approximation - the actual bounding box of the transformed mesh
   // may be tighter, but this is sufficient for overlap checks.

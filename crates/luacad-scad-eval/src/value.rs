@@ -417,13 +417,9 @@ pub fn binary(op: BinOp, l: Value, r: Value) -> Value {
         (BinOp::Mod, Number(a), Number(b)) => Number(a % b),
         (BinOp::Pow, Number(a), Number(b)) => Number(a.powf(b)),
 
-        // vector +/- vector (elementwise, equal length)
-        (BinOp::Add, Vector(a), Vector(b)) if a.len() == b.len() => {
-            vector(zip_map(&a, &b, BinOp::Add))
-        }
-        (BinOp::Sub, Vector(a), Vector(b)) if a.len() == b.len() => {
-            vector(zip_map(&a, &b, BinOp::Sub))
-        }
+        // vector +/- vector: elementwise, and as long as the shorter of the two
+        (BinOp::Add, Vector(a), Vector(b)) => vector(zip_map(&a, &b, BinOp::Add)),
+        (BinOp::Sub, Vector(a), Vector(b)) => vector(zip_map(&a, &b, BinOp::Sub)),
 
         // scalar * vector, vector * scalar
         (BinOp::Mul, Number(s), Vector(v)) | (BinOp::Mul, Vector(v), Number(s)) => vector(
@@ -438,6 +434,12 @@ pub fn binary(op: BinOp, l: Value, r: Value) -> Value {
         (BinOp::Div, Vector(v), Number(s)) => vector(
             v.iter()
                 .map(|e| binary(BinOp::Div, e.clone(), Number(s)))
+                .collect(),
+        ),
+        // scalar / vector
+        (BinOp::Div, Number(s), Vector(v)) => vector(
+            v.iter()
+                .map(|e| binary(BinOp::Div, Number(s), e.clone()))
                 .collect(),
         ),
 

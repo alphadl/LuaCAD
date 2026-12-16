@@ -1507,7 +1507,7 @@ pub fn execute_lua_with_path(
         center: false,
         twist: 0.0,
         slices: 0,
-        scale: 1.0,
+        scale: [1.0, 1.0],
         child: Box::new(text_node),
       });
       // Minimal mesh placeholder

@@ -195,6 +195,32 @@ impl Args {
       .join(", ")
   }
 
+  /// The call's arguments with every one named, so that others can be added
+  /// to them or taken out.
+  pub fn named_scad_args(&self) -> Vec<(String, String)> {
+    let positional = self
+      .params
+      .iter()
+      .zip(&self.positional)
+      .filter(|(_, value)| !value.is_nil())
+      .map(|(name, value)| (name.to_string(), value));
+    let named = self.named.iter().map(|(name, v)| (name.clone(), v));
+    let mut out: Vec<(String, String)> = positional
+      .chain(named)
+      .map(|(name, value)| {
+        let value = crate::bosl::lua_val_to_scad(value);
+        (crate::bosl::scad_param(&name), value)
+      })
+      .collect();
+    let settings = self.facets.scad_args(|name| self.named.contains_key(name));
+    for setting in settings {
+      if let Some((name, value)) = setting.split_once(" = ") {
+        out.push((name.to_string(), value.to_string()));
+      }
+    }
+    out
+  }
+
   /// Reject named parameters the module does not understand.
   ///
   /// Silently dropping them turns a typo — or the OpenSCAD habit of writing
@@ -219,6 +245,7 @@ impl Args {
       .chain(COMMON_PARAMS.iter().copied())
       .collect();
     valid.sort_unstable();
+    valid.dedup();
 
     let mut msg = format!(
       "bosl.{}() got unknown parameter{} {}",

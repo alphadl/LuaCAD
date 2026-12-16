@@ -188,39 +188,47 @@ bosl.TOP = { 0, 0, 1 }
 ---@type number[]
 bosl.UP = { 0, 0, 1 }
 
----@class bosl.acme_threaded_nut.args
+---@class bosl.acme_threaded_nut.args: bosl.shape_args
 ---@field [1] any `nutwidth`
 ---@field [2] any `id`
 ---@field [3] any `h`
----@field [4] any `pitch`
----@field [5] any `left_handed`
----@field [6] any `starts`
----@field [7] any `bevel`
----@field [8] any `bevang`
----@field [9] any `ibevel`
----@field [10] any `thickness`
----@field [11] any `height`
----@field [12] any `l`
----@field [13] any `shape`
----@field [14] any `anchor`
----@field [15] any `spin`
----@field [16] any `orient`
+---@field [4] any `tpi`
 ---@field nutwidth? any flat to flat width of nut.
 ---@field id? any inner diameter of threaded hole, measured from bottom of threads
 ---@field h? any height/thickness of nut.
+---@field tpi? any threads per inch
 ---@field pitch? any Thread spacing (alternative to tpi)
----@field left_handed? any if true, create left-handed threads.  Default = false
 ---@field starts? any Number of lead starts.  Default: 1
+---@field left_handed? any if true, create left-handed threads.  Default = false
+---@field shape? any specifies shape of nut, either "hex" or "square".  Default: "hex"
 ---@field bevel? any if true, bevel the outside of the nut.  Default: true for hex nuts, false for square nuts
+---@field bevel1? any if true, bevel the outside of the nut bottom.
+---@field bevel2? any if true, bevel the outside of the nut top.
 ---@field bevang? any set the angle for the outside nut bevel.  Default: 30
 ---@field ibevel? any if true, bevel the inside (the hole).   Default: true
----@field thickness? any height/thickness of nut.
+---@field ibevel1? any if true bevel the inside, bottom end.
+---@field ibevel2? any if true bevel the inside, top end.
 ---@field height? any height/thickness of nut.
+---@field thickness? any height/thickness of nut.
+---@field length? any height/thickness of nut.
 ---@field l? any height/thickness of nut.
----@field shape? any specifies shape of nut, either "hex" or "square".  Default: "hex"
+---@field blunt_start? any If true apply truncated blunt start threads at both ends.  Default: true
+---@field blunt_start1? any If true apply truncated blunt start threads bottom end.
+---@field blunt_start2? any If true apply truncated blunt start threads top end.
+---@field lead_in? any Specify linear length of the lead in section of the threading with blunt start threads
+---@field lead_in1? any Specify linear length of the lead in section of the threading at the bottom with blunt start threads
+---@field lead_in2? any Specify linear length of the lead in section of the threading at the top with blunt start threads
+---@field lead_in_ang? any Specify angular length in degrees of the lead in section of the threading with blunt start threads
+---@field lead_in_ang1? any Specify angular length in degrees of the lead in section of the threading at the bottom with blunt start threads
+---@field lead_in_ang2? any Specify angular length in degrees of the lead in section of the threading at the top with blunt start threads
+---@field end_len? any Specify the unthreaded length at the end after blunt start threads.  Default: 0
+---@field end_len1? any Specify unthreaded length at the bottom
+---@field end_len2? any Specify unthreaded length at the top
+---@field lead_in_shape? any Specify the shape of the thread lead in by giving a text string or function.  Default: "default"
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
+---@field slop? any 
 
 ---Creates an ACME threaded nut.
 ---
@@ -232,71 +240,47 @@ bosl.UP = { 0, 0, 1 }
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/threading.scad#module-acme_threaded_nut)
----@param nutwidth? any flat to flat width of nut.
----@param id? any inner diameter of threaded hole, measured from bottom of threads
----@param h? any height/thickness of nut.
----@param pitch? any Thread spacing (alternative to tpi)
----@param left_handed? any if true, create left-handed threads.  Default = false
----@param starts? any Number of lead starts.  Default: 1
----@param bevel? any if true, bevel the outside of the nut.  Default: true for hex nuts, false for square nuts
----@param bevang? any set the angle for the outside nut bevel.  Default: 30
----@param ibevel? any if true, bevel the inside (the hole).   Default: true
----@param thickness? any height/thickness of nut.
----@param height? any height/thickness of nut.
----@param l? any height/thickness of nut.
----@param shape? any specifies shape of nut, either "hex" or "square".  Default: "hex"
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@overload fun(args: bosl.acme_threaded_nut.args): luacad.Shape
----@return luacad.Shape
-function bosl.acme_threaded_nut(nutwidth, id, h, pitch, left_handed, starts, bevel, bevang, ibevel, thickness, height, l, shape, anchor, spin, orient) end
+---@param args? bosl.acme_threaded_nut.args|number|number[]|string
+---@return luacad.Solid
+function bosl.acme_threaded_nut(args) end
 
----@class bosl.acme_threaded_rod.args
+---@class bosl.acme_threaded_rod.args: bosl.shape_args
 ---@field [1] any `d`
 ---@field [2] any `l`
----@field [3] any `pitch`
----@field [4] any `left_handed`
----@field [5] any `bevel`
----@field [6] any `bevel1`
----@field [7] any `bevel2`
----@field [8] any `blunt_start`
----@field [9] any `blunt_start1`
----@field [10] any `blunt_start2`
----@field [11] any `lead_in`
----@field [12] any `lead_in1`
----@field [13] any `lead_in2`
----@field [14] any `lead_in_shape`
----@field [15] any `starts`
----@field [16] any `internal`
----@field [17] any `length`
----@field [18] any `h`
----@field [19] any `height`
----@field [20] any `anchor`
----@field [21] any `spin`
----@field [22] any `orient`
+---@field [3] any `tpi`
 ---@field d? any Outer diameter of threaded rod.
 ---@field l? any Length of threaded rod.
+---@field tpi? any threads per inch.
 ---@field pitch? any thread spacing (alternative to tpi)
+---@field starts? any The number of lead starts.  Default = 1
 ---@field left_handed? any if true, create left-handed threads.  Default = false
 ---@field bevel? any if true, bevel the thread ends.  Default: false
 ---@field bevel1? any if true bevel the bottom end.
 ---@field bevel2? any if true bevel the top end.
+---@field internal? any If true, this is a mask for making internal threads.
+---@field d1? any 
+---@field d2? any 
+---@field length? any Length of threaded rod.
+---@field h? any Length of threaded rod.
+---@field height? any Length of threaded rod.
 ---@field blunt_start? any If true apply truncated blunt start threads at both ends.  Default: true
 ---@field blunt_start1? any If true apply truncated blunt start threads bottom end.
 ---@field blunt_start2? any If true apply truncated blunt start threads top end.
 ---@field lead_in? any Specify linear length of the lead in section of the threading with blunt start threads
 ---@field lead_in1? any Specify linear length of the lead in section of the threading at the bottom with blunt start threads
 ---@field lead_in2? any Specify linear length of the lead in section of the threading at the top with blunt start threads
+---@field lead_in_ang? any Specify angular length in degrees of the lead in section of the threading with blunt start threads
+---@field lead_in_ang1? any Specify angular length in degrees of the lead in section of the threading at the bottom with blunt start threads
+---@field lead_in_ang2? any Specify angular length in degrees of the lead in section of the threading at the top with blunt start threads
+---@field end_len? any Specify the unthreaded length at the end after blunt start threads.  Default: 0
+---@field end_len1? any Specify unthreaded length at the bottom
+---@field end_len2? any Specify unthreaded length at the top
 ---@field lead_in_shape? any Specify the shape of the thread lead in by giving a text string or function.  Default: "default"
----@field starts? any The number of lead starts.  Default = 1
----@field internal? any If true, this is a mask for making internal threads.
----@field length? any Length of threaded rod.
----@field h? any Length of threaded rod.
----@field height? any Length of threaded rod.
+---@field teardrop? any If true, adds a teardrop profile to the back (Y+) side of the threaded rod, for 3d printability of horizontal holes. If numeric, specifies the proportional extra distance of the teardrop flat top from the screw center, or set to "max" for a pointed teardrop. Default: false
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
+---@field slop? any 
 
 ---Creates an ACME threaded rod.
 ---
@@ -309,31 +293,9 @@ function bosl.acme_threaded_nut(nutwidth, id, h, pitch, left_handed, starts, bev
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/threading.scad#module-acme_threaded_rod)
----@param d? any Outer diameter of threaded rod.
----@param l? any Length of threaded rod.
----@param pitch? any thread spacing (alternative to tpi)
----@param left_handed? any if true, create left-handed threads.  Default = false
----@param bevel? any if true, bevel the thread ends.  Default: false
----@param bevel1? any if true bevel the bottom end.
----@param bevel2? any if true bevel the top end.
----@param blunt_start? any If true apply truncated blunt start threads at both ends.  Default: true
----@param blunt_start1? any If true apply truncated blunt start threads bottom end.
----@param blunt_start2? any If true apply truncated blunt start threads top end.
----@param lead_in? any Specify linear length of the lead in section of the threading with blunt start threads
----@param lead_in1? any Specify linear length of the lead in section of the threading at the bottom with blunt start threads
----@param lead_in2? any Specify linear length of the lead in section of the threading at the top with blunt start threads
----@param lead_in_shape? any Specify the shape of the thread lead in by giving a text string or function.  Default: "default"
----@param starts? any The number of lead starts.  Default = 1
----@param internal? any If true, this is a mask for making internal threads.
----@param length? any Length of threaded rod.
----@param h? any Length of threaded rod.
----@param height? any Length of threaded rod.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@overload fun(args: bosl.acme_threaded_rod.args): luacad.Shape
----@return luacad.Shape
-function bosl.acme_threaded_rod(d, l, pitch, left_handed, bevel, bevel1, bevel2, blunt_start, blunt_start1, blunt_start2, lead_in, lead_in1, lead_in2, lead_in_shape, starts, internal, length, h, height, anchor, spin, orient) end
+---@param args? bosl.acme_threaded_rod.args|number|number[]|string
+---@return luacad.Solid
+function bosl.acme_threaded_rod(args) end
 
 ---Returns the hyperbolic arc-cosine of the given value.
 ---
@@ -575,7 +537,7 @@ function bosl.angle_between_lines(line1, line2) end
 ---@return any
 function bosl.apply(transform, points) end
 
----@class bosl.apply_folding_hinges_and_snaps.args
+---@class bosl.apply_folding_hinges_and_snaps.args: bosl.shape_args
 ---@field [1] any `thick`
 ---@field [2] any `foldangle`
 ---@field [3] any `hinges`
@@ -585,7 +547,6 @@ function bosl.apply(transform, points) end
 ---@field [7] any `snapdiam`
 ---@field [8] any `hingegap`
 ---@field [9] any `layerheight`
----@field [10] any `p`
 ---@field thick? any Thickness in mm of the material to make the hinge in.
 ---@field foldangle? any The interior angle in degrees of the joint to be created with the hinge.  Default: 90
 ---@field hinges? any List of [LENGTH, POSITION, SPIN] for each hinge to difference from the children.
@@ -596,6 +557,7 @@ function bosl.apply(transform, points) end
 ---@field hingegap? any Size in mm of the gap at the bottom of the hinge, to make room for folding.
 ---@field layerheight? any The expected printing layer height in mm.
 ---@field p? any 
+---@field slop? any 
 
 ---Adds snap shapes and removes living hinges from a child shape.
 ---
@@ -607,19 +569,9 @@ function bosl.apply(transform, points) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/hinges.scad#module-apply_folding_hinges_and_snaps)
----@param thick? any Thickness in mm of the material to make the hinge in.
----@param foldangle? any The interior angle in degrees of the joint to be created with the hinge.  Default: 90
----@param hinges? any List of [LENGTH, POSITION, SPIN] for each hinge to difference from the children.
----@param snaps? any List of [POSITION, SPIN] for each central snaplock to add to the children.
----@param sockets? any List of [POSITION, SPIN] for each outer snaplock sockets to add to the children.
----@param snaplen? any Length of locking snaps.
----@param snapdiam? any Diameter/width of locking snaps.
----@param hingegap? any Size in mm of the gap at the bottom of the hinge, to make room for folding.
----@param layerheight? any The expected printing layer height in mm.
----@param p? any 
----@overload fun(args: bosl.apply_folding_hinges_and_snaps.args): luacad.Shape
+---@param args? bosl.apply_folding_hinges_and_snaps.args|number|number[]|string
 ---@return luacad.Shape
-function bosl.apply_folding_hinges_and_snaps(thick, foldangle, hinges, snaps, sockets, snaplen, snapdiam, hingegap, layerheight, p) end
+function bosl.apply_folding_hinges_and_snaps(args) end
 
 ---@class bosl.arc.args
 ---@field [1] any `n`
@@ -1259,7 +1211,7 @@ function bosl.auto_profile_shift(teeth, pressure_angle, helical, min_teeth, prof
 ---@return any
 function bosl.back(y, p) end
 
----@class bosl.back_half.args
+---@class bosl.back_half.args: bosl.shape_args
 ---@field [1] any `s`
 ---@field [2] any `y`
 ---@field [3] any `planar`
@@ -1284,13 +1236,9 @@ function bosl.back(y, p) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/partitions.scad#functionmodule-back_half)
----@param s? any Mask size to use.  Use a number larger than twice your object's largest axis.  If you make this too large, OpenSCAD's preview rendering may display the wrong half.  (Module version)  Default: 100
----@param y? any The Y coordinate of the cut-plane.  Default: 0
----@param planar? any If true, perform a 2D operation.  (Module version)  Default: false.
----@param p? any VNF, region or path to slice (function version)
----@overload fun(args: bosl.back_half.args): any
----@return any
-function bosl.back_half(s, y, planar, p) end
+---@param args? bosl.back_half.args|number|number[]|string
+---@return luacad.Shape
+function bosl.back_half(args) end
 
 ---Solve an upper triangular system, Rx=b.
 ---
@@ -1312,40 +1260,40 @@ function bosl.back_half(s, y, planar, p) end
 ---@return any
 function bosl.back_substitute(R, b, transpose) end
 
----@class bosl.ball_bearing.args
----@field [1] any `od`
+---@class bosl.ball_bearing.args: bosl.shape_args
+---@field [1] any `trade_size`
 ---@field [2] any `id`
----@field [3] any `width`
----@field [4] any `trade_size`
----@field [5] any `anchor`
----@field [6] any `spin`
----@field [7] any `orient`
----@field [8] any `fn`
----@field od? any Outer diameter of ball bearing assembly.
----@field id? any Inner diameter of ball bearing assembly.
----@field width? any Width of ball bearing assembly.
+---@field [3] any `od`
+---@field [4] any `width`
+---@field [5] any `shield`
+---@field [6] any `flange`
+---@field [7] any `fd`
+---@field [8] any `fw`
+---@field [9] any `rounding`
+---@field [10] any `anchor`
+---@field [11] any `spin`
+---@field [12] any `orient`
 ---@field trade_size? any String name of a standard ball bearing trade size.  ie: "608", "6902ZZ", or "R8"
+---@field id? any Inner diameter of ball bearing assembly.
+---@field od? any Outer diameter of ball bearing assembly.
+---@field width? any Width of ball bearing assembly.
+---@field shield? any If true, the ball bearing assembly has a shield.
+---@field flange? any If true, the ball bearing assembly has a flange.
+---@field fd? any Diameter of the flange (required if `flange=true`).
+---@field fw? any Width of the flange (required if `flange=true`).
+---@field rounding? any Edge rounding radius, if any. The outermost top and bottom edges are rounded by this amount. The edges of the inner hole are also rounded. If you set `trade_size` and you want edges rounded, you must set `rounding` yourself. This parameter has no default value because the rounding depends on manufacturer and bearing size.
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
 
 ---Creates a standardized ball bearing assembly.
 ---
 ---Creates a model of a ball bearing assembly.
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/ball_bearings.scad#module-ball_bearing)
----@param od? any Outer diameter of ball bearing assembly.
----@param id? any Inner diameter of ball bearing assembly.
----@param width? any Width of ball bearing assembly.
----@param trade_size? any String name of a standard ball bearing trade size.  ie: "608", "6902ZZ", or "R8"
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.ball_bearing.args): luacad.Shape
----@return luacad.Shape
-function bosl.ball_bearing(od, id, width, trade_size, anchor, spin, orient, fn) end
+---@param args? bosl.ball_bearing.args|number|number[]|string
+---@return luacad.Solid
+function bosl.ball_bearing(args) end
 
 ---Returns size info for a standardized ball bearing assembly.
 ---
@@ -1357,35 +1305,23 @@ function bosl.ball_bearing(od, id, width, trade_size, anchor, spin, orient, fn) 
 ---@return any
 function bosl.ball_bearing_info(trade_size) end
 
----@class bosl.ball_screw_rod.args
+---@class bosl.ball_screw_rod.args: bosl.shape_args
 ---@field [1] any `d`
 ---@field [2] any `l`
 ---@field [3] any `pitch`
----@field [4] any `left_handed`
----@field [5] any `bevel`
----@field [6] any `bevel1`
----@field [7] any `bevel2`
----@field [8] any `blunt_start`
----@field [9] any `blunt_start1`
----@field [10] any `blunt_start2`
----@field [11] any `lead_in`
----@field [12] any `lead_in1`
----@field [13] any `lead_in2`
----@field [14] any `lead_in_shape`
----@field [15] any `starts`
----@field [16] any `internal`
----@field [17] any `length`
----@field [18] any `h`
----@field [19] any `height`
----@field [20] any `anchor`
----@field [21] any `spin`
----@field [22] any `orient`
----@field [23] any `ball_diam`
----@field [24] any `ball_arc`
+---@field [4] any `ball_diam`
+---@field [5] any `ball_arc`
 ---@field d? any Outer diameter of threaded rod.
 ---@field l? any Length of threaded rod.
 ---@field pitch? any Thread spacing. Also, the diameter of the ball bearings used.
+---@field ball_diam? any The diameter of the ball bearings to use with this ball screw.
+---@field ball_arc? any The arc portion that should touch the ball bearings. Default: 120 degrees.
+---@field starts? any The number of lead starts.  Default = 1
 ---@field left_handed? any if true, create left-handed threads.  Default = false
+---@field internal? any If true, make this a mask for making internal threads.
+---@field length? any Length of threaded rod.
+---@field h? any Length of threaded rod.
+---@field height? any Length of threaded rod.
 ---@field bevel? any if true, bevel the thread ends.  Default: false
 ---@field bevel1? any if true bevel the bottom end.
 ---@field bevel2? any if true bevel the top end.
@@ -1395,17 +1331,17 @@ function bosl.ball_bearing_info(trade_size) end
 ---@field lead_in? any Specify linear length of the lead in section of the threading with blunt start threads
 ---@field lead_in1? any Specify linear length of the lead in section of the threading at the bottom with blunt start threads
 ---@field lead_in2? any Specify linear length of the lead in section of the threading at the top with blunt start threads
+---@field lead_in_ang? any Specify angular length in degrees of the lead in section of the threading with blunt start threads
+---@field lead_in_ang1? any Specify angular length in degrees of the lead in section of the threading at the bottom with blunt start threads
+---@field lead_in_ang2? any Specify angular length in degrees of the lead in section of the threading at the top with blunt start threads
+---@field end_len? any Specify the unthreaded length at the end after blunt start threads.  Default: 0
+---@field end_len1? any Specify unthreaded length at the bottom
+---@field end_len2? any Specify unthreaded length at the top
 ---@field lead_in_shape? any Specify the shape of the thread lead in by giving a text string or function.  Default: "default"
----@field starts? any The number of lead starts.  Default = 1
----@field internal? any If true, make this a mask for making internal threads.
----@field length? any Length of threaded rod.
----@field h? any Length of threaded rod.
----@field height? any Length of threaded rod.
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field ball_diam? any The diameter of the ball bearings to use with this ball screw.
----@field ball_arc? any The arc portion that should touch the ball bearings. Default: 120 degrees.
+---@field slop? any 
 
 ---Creates a ball screw rod.
 ---
@@ -1417,33 +1353,9 @@ function bosl.ball_bearing_info(trade_size) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/threading.scad#module-ball_screw_rod)
----@param d? any Outer diameter of threaded rod.
----@param l? any Length of threaded rod.
----@param pitch? any Thread spacing. Also, the diameter of the ball bearings used.
----@param left_handed? any if true, create left-handed threads.  Default = false
----@param bevel? any if true, bevel the thread ends.  Default: false
----@param bevel1? any if true bevel the bottom end.
----@param bevel2? any if true bevel the top end.
----@param blunt_start? any If true apply truncated blunt start threads at both ends.  Default: true
----@param blunt_start1? any If true apply truncated blunt start threads bottom end.
----@param blunt_start2? any If true apply truncated blunt start threads top end.
----@param lead_in? any Specify linear length of the lead in section of the threading with blunt start threads
----@param lead_in1? any Specify linear length of the lead in section of the threading at the bottom with blunt start threads
----@param lead_in2? any Specify linear length of the lead in section of the threading at the top with blunt start threads
----@param lead_in_shape? any Specify the shape of the thread lead in by giving a text string or function.  Default: "default"
----@param starts? any The number of lead starts.  Default = 1
----@param internal? any If true, make this a mask for making internal threads.
----@param length? any Length of threaded rod.
----@param h? any Length of threaded rod.
----@param height? any Length of threaded rod.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param ball_diam? any The diameter of the ball bearings to use with this ball screw.
----@param ball_arc? any The arc portion that should touch the ball bearings. Default: 120 degrees.
----@overload fun(args: bosl.ball_screw_rod.args): luacad.Shape
----@return luacad.Shape
-function bosl.ball_screw_rod(d, l, pitch, left_handed, bevel, bevel1, bevel2, blunt_start, blunt_start1, blunt_start2, lead_in, lead_in1, lead_in2, lead_in_shape, starts, internal, length, h, height, anchor, spin, orient, ball_diam, ball_arc) end
+---@param args? bosl.ball_screw_rod.args|number|number[]|string
+---@return luacad.Solid
+function bosl.ball_screw_rod(args) end
 
 ---@class bosl.bent_cutout_mask.args
 ---@field [1] any `r`
@@ -2162,23 +2074,37 @@ function bosl.binomial_coefficient(n, k) end
 ---@return any
 function bosl.block_matrix(M) end
 
----@class bosl.bottle_adapter_cap_to_cap.args
----@field [1] any `d`
----@field [2] any `wall`
----@field [3] any `tolerance`
----@field [4] any `texture`
----@field [5] any `anchor`
----@field [6] any `spin`
----@field [7] any `orient`
----@field [8] any `fn`
----@field d? any Distance between caps.
+---@class bosl.bottle_adapter_cap_to_cap.args: bosl.shape_args
+---@field [1] any `wall`
+---@field [2] any `texture`
+---@field [3] any `cap_h1`
+---@field [4] any `cap_thread_depth1`
+---@field [5] any `tolerance`
+---@field [6] any `cap_neck_od1`
+---@field [7] any `cap_thread_pitch1`
+---@field [8] any `cap_h2`
+---@field [9] any `cap_thread_depth2`
+---@field [10] any `cap_neck_od2`
+---@field [11] any `cap_thread_pitch2`
+---@field [12] any `d`
 ---@field wall? any Wall thickness in mm.
----@field tolerance? any Extra space to add to the outer diameter of threads and neck in mm.  Applied to radius.
 ---@field texture? any The surface texture of the cap.  Valid values are "none", "knurled", or "ribbed".  Default: "none"
+---@field cap_h1? any Interior height of top cap.
+---@field cap_thread_depth1? any Thread depth on top cap.  Default: 2.34
+---@field tolerance? any Extra space to add to the outer diameter of threads and neck in mm.  Applied to radius.
+---@field cap_neck_od1? any Inner diameter of threads on top cap.
+---@field cap_thread_pitch1? any Thread pitch of top cap in mm.
+---@field cap_h2? any Interior height of bottom cap.  Leave undefined to duplicate cap_h1.
+---@field cap_thread_depth2? any Thread depth on bottom cap.  Default: same as cap_thread_depth1
+---@field cap_neck_od2? any Inner diameter of threads on top cap.  Leave undefined to duplicate cap_neck_od1.
+---@field cap_thread_pitch2? any Thread pitch of bottom cap in mm.  Leave undefinced to duplicate cap_thread_pitch1.
+---@field d? any Distance between caps.
+---@field neck_id? any 
+---@field taper_lead_in? any Length to leave straight before tapering on tube between caps if exists.
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
+---@field slop? any 
 
 ---Creates a generic adaptor between a cap and a cap.
 ---
@@ -2190,37 +2116,54 @@ function bosl.block_matrix(M) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/bottlecaps.scad#module-bottle_adapter_cap_to_cap)
----@param d? any Distance between caps.
----@param wall? any Wall thickness in mm.
----@param tolerance? any Extra space to add to the outer diameter of threads and neck in mm.  Applied to radius.
----@param texture? any The surface texture of the cap.  Valid values are "none", "knurled", or "ribbed".  Default: "none"
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.bottle_adapter_cap_to_cap.args): luacad.Shape
----@return luacad.Shape
-function bosl.bottle_adapter_cap_to_cap(d, wall, tolerance, texture, anchor, spin, orient, fn) end
+---@param args? bosl.bottle_adapter_cap_to_cap.args|number|number[]|string
+---@return luacad.Solid
+function bosl.bottle_adapter_cap_to_cap(args) end
 
----@class bosl.bottle_adapter_neck_to_cap.args
----@field [1] any `d`
----@field [2] any `wall`
----@field [3] any `neck_d`
----@field [4] any `tolerance`
----@field [5] any `texture`
----@field [6] any `anchor`
----@field [7] any `spin`
----@field [8] any `orient`
----@field [9] any `fn`
----@field d? any Distance between bottom of neck and top of cap
+---@class bosl.bottle_adapter_neck_to_cap.args: bosl.shape_args
+---@field [1] any `wall`
+---@field [2] any `texture`
+---@field [3] any `cap_wall`
+---@field [4] any `cap_h`
+---@field [5] any `cap_thread_depth`
+---@field [6] any `tolerance`
+---@field [7] any `cap_neck_od`
+---@field [8] any `cap_neck_id`
+---@field [9] any `cap_thread_taper`
+---@field [10] any `cap_thread_pitch`
+---@field [11] any `neck_d`
+---@field [12] any `neck_id`
+---@field [13] any `neck_thread_od`
+---@field [14] any `neck_h`
+---@field [15] any `neck_thread_pitch`
+---@field [16] any `neck_support_od`
+---@field [17] any `d`
+---@field [18] any `taper_lead_in`
+---@field [19] any `anchor`
+---@field [20] any `spin`
+---@field [21] any `orient`
 ---@field wall? any Thickness of wall between neck and cap when d=0.  Leave undefined to have the outside of the tube go from the OD of the neck support ring to the OD of the cap.  Default: undef
----@field neck_d? any Outer diameter of neck w/o threads
----@field tolerance? any Extra space to add to the outer diameter of threads and neck in mm.  Applied to radius.
 ---@field texture? any The surface texture of the cap.  Valid values are "none", "knurled", or "ribbed".  Default: "none"
+---@field cap_wall? any Wall thickness of the cap in mm.
+---@field cap_h? any Interior height of the cap in mm.
+---@field cap_thread_depth? any Cap thread depth.  Default: 2.34
+---@field tolerance? any Extra space to add to the outer diameter of threads and neck in mm.  Applied to radius.
+---@field cap_neck_od? any Inner diameter of the cap threads.
+---@field cap_neck_id? any Inner diameter of the hole through the cap.
+---@field cap_thread_taper? any Angle of taper on threads.
+---@field cap_thread_pitch? any Thread pitch in mm
+---@field neck_d? any Outer diameter of neck w/o threads
+---@field neck_id? any Inner diameter of neck
+---@field neck_thread_od? any 27.2
+---@field neck_h? any Height of neck down to support ring
+---@field neck_thread_pitch? any Thread pitch in mm.
+---@field neck_support_od? any Outer diameter of neck support ring.  Leave undefined to set equal to OD of cap.  Set to 0 for no ring.  Default: undef
+---@field d? any Distance between bottom of neck and top of cap
+---@field taper_lead_in? any Length to leave straight before tapering on tube between neck and cap if exists.
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
+---@field slop? any 
 
 ---Creates a generic adaptor between a neck and a cap.
 ---
@@ -2232,32 +2175,30 @@ function bosl.bottle_adapter_cap_to_cap(d, wall, tolerance, texture, anchor, spi
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/bottlecaps.scad#module-bottle_adapter_neck_to_cap)
----@param d? any Distance between bottom of neck and top of cap
----@param wall? any Thickness of wall between neck and cap when d=0.  Leave undefined to have the outside of the tube go from the OD of the neck support ring to the OD of the cap.  Default: undef
----@param neck_d? any Outer diameter of neck w/o threads
----@param tolerance? any Extra space to add to the outer diameter of threads and neck in mm.  Applied to radius.
----@param texture? any The surface texture of the cap.  Valid values are "none", "knurled", or "ribbed".  Default: "none"
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.bottle_adapter_neck_to_cap.args): luacad.Shape
----@return luacad.Shape
-function bosl.bottle_adapter_neck_to_cap(d, wall, neck_d, tolerance, texture, anchor, spin, orient, fn) end
+---@param args? bosl.bottle_adapter_neck_to_cap.args|number|number[]|string
+---@return luacad.Solid
+function bosl.bottle_adapter_neck_to_cap(args) end
 
----@class bosl.bottle_adapter_neck_to_neck.args
----@field [1] any `d`
----@field [2] any `wall`
----@field [3] any `anchor`
----@field [4] any `spin`
----@field [5] any `orient`
----@field [6] any `fn`
+---@class bosl.bottle_adapter_neck_to_neck.args: bosl.shape_args
 ---@field d? any Distance between bottoms of necks
+---@field neck_od1? any Outer diameter of top neck w/o threads
+---@field neck_id1? any Inner diameter of top neck
+---@field thread_od1? any Outer diameter of threads on top neck
+---@field height1? any Height of top neck above support ring.
+---@field support_od1? any Outer diameter of the support ring on the top neck.  Set to 0 for no ring.
+---@field thread_pitch1? any Thread pitch of top neck.
+---@field neck_od2? any Outer diameter of bottom neck w/o threads.  Leave undefined to duplicate neck_od1
+---@field neck_id2? any Inner diameter of bottom neck.  Leave undefined to duplicate neck_id1
+---@field thread_od2? any Outer diameter of threads on bottom neck.  Leave undefined to duplicate thread_od1
+---@field height2? any Height of bottom neck above support ring.  Leave undefined to duplicate height1
+---@field support_od2? any Outer diameter of the support ring on bottom neck.  Set to 0 for no ring.  Leave undefined to duplicate support_od1
+---@field pitch2? any Thread pitch of bottom neck.  Leave undefined to duplicate thread_pitch1
+---@field taper_lead_in? any Length to leave straight before tapering on tube between necks if exists.
 ---@field wall? any Thickness of tube wall between necks.  Leave undefined to match outer diameters with the neckODs/supportODs.
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
+---@field slop? any 
 
 ---Creates a generic adaptor between a neck and a neck.
 ---
@@ -2269,17 +2210,11 @@ function bosl.bottle_adapter_neck_to_cap(d, wall, neck_d, tolerance, texture, an
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/bottlecaps.scad#module-bottle_adapter_neck_to_neck)
----@param d? any Distance between bottoms of necks
----@param wall? any Thickness of tube wall between necks.  Leave undefined to match outer diameters with the neckODs/supportODs.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.bottle_adapter_neck_to_neck.args): luacad.Shape
----@return luacad.Shape
-function bosl.bottle_adapter_neck_to_neck(d, wall, anchor, spin, orient, fn) end
+---@param args? bosl.bottle_adapter_neck_to_neck.args|number|number[]|string
+---@return luacad.Solid
+function bosl.bottle_adapter_neck_to_neck(args) end
 
----@class bosl.bottom_half.args
+---@class bosl.bottom_half.args: bosl.shape_args
 ---@field [1] any `s`
 ---@field [2] any `z`
 ---@field [3] any `p`
@@ -2301,12 +2236,9 @@ function bosl.bottle_adapter_neck_to_neck(d, wall, anchor, spin, orient, fn) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/partitions.scad#functionmodule-bottom_half)
----@param s? any Mask size to use.  Use a number larger than twice your object's largest axis.  If you make this too large, OpenSCAD's preview rendering may display the wrong half.  (Module version)  Default: 100
----@param z? any The Z coordinate of the cut-plane.  Default: 0
----@param p? any VNF, region or path to slice (function version)
----@overload fun(args: bosl.bottom_half.args): any
----@return any
-function bosl.bottom_half(s, z, p) end
+---@param args? bosl.bottom_half.args|number|number[]|string
+---@return luacad.Shape
+function bosl.bottom_half(args) end
 
 ---Select list items using boolean index list.
 ---
@@ -2323,55 +2255,46 @@ function bosl.bottom_half(s, z, p) end
 ---@return any
 function bosl.bselect(list, index) end
 
----@class bosl.bspp_threaded_rod.args
+---@class bosl.bspp_threaded_rod.args: bosl.shape_args
 ---@field [1] any `d`
 ---@field [2] any `l`
 ---@field [3] any `pitch`
----@field [4] any `thread_angle`
----@field [5] any `flank_angle`
----@field [6] any `thread_depth`
----@field [7] any `left_handed`
----@field [8] any `bevel`
----@field [9] any `bevel1`
----@field [10] any `bevel2`
----@field [11] any `blunt_start`
----@field [12] any `blunt_start1`
----@field [13] any `blunt_start2`
----@field [14] any `lead_in`
----@field [15] any `lead_in1`
----@field [16] any `lead_in2`
----@field [17] any `lead_in_shape`
----@field [18] any `starts`
----@field [19] any `internal`
----@field [20] any `d1`
----@field [21] any `d2`
----@field [22] any `length`
----@field [23] any `h`
----@field [24] any `height`
----@field [25] any `profile`
----@field [26] any `slop`
----@field [27] any `anchor`
----@field [28] any `spin`
----@field [29] any `orient`
----@field [30] any `ball_diam`
----@field [31] any `ball_arc`
+---@field [4] any `left_handed`
+---@field [5] any `bevel`
+---@field [6] any `bevel1`
+---@field [7] any `bevel2`
+---@field [8] any `starts`
+---@field [9] any `internal`
+---@field [10] any `d1`
+---@field [11] any `d2`
+---@field [12] any `length`
+---@field [13] any `h`
+---@field [14] any `height`
+---@field [15] any `blunt_start`
+---@field [16] any `blunt_start1`
+---@field [17] any `blunt_start2`
+---@field [18] any `lead_in`
+---@field [19] any `lead_in1`
+---@field [20] any `lead_in2`
+---@field [21] any `lead_in_ang`
+---@field [22] any `lead_in_ang1`
+---@field [23] any `lead_in_ang2`
+---@field [24] any `end_len`
+---@field [25] any `end_len1`
+---@field [26] any `end_len2`
+---@field [27] any `lead_in_shape`
+---@field [28] any `teardrop`
+---@field [29] any `anchor`
+---@field [30] any `spin`
+---@field [31] any `orient`
+---@field [32] any `slop`
 ---@field d? any 
 ---@field l? any 
 ---@field pitch? any 
----@field thread_angle? any 
----@field flank_angle? any 
----@field thread_depth? any 
 ---@field left_handed? any 
 ---@field bevel? any 
 ---@field bevel1? any 
 ---@field bevel2? any 
----@field blunt_start? any 
----@field blunt_start1? any 
----@field blunt_start2? any 
----@field lead_in? any 
----@field lead_in1? any 
----@field lead_in2? any 
----@field lead_in_shape? any 
 ---@field starts? any 
 ---@field internal? any 
 ---@field d1? any 
@@ -2379,82 +2302,69 @@ function bosl.bselect(list, index) end
 ---@field length? any 
 ---@field h? any 
 ---@field height? any 
----@field profile? any 
----@field slop? any 
+---@field blunt_start? any 
+---@field blunt_start1? any 
+---@field blunt_start2? any 
+---@field lead_in? any 
+---@field lead_in1? any 
+---@field lead_in2? any 
+---@field lead_in_ang? any 
+---@field lead_in_ang1? any 
+---@field lead_in_ang2? any 
+---@field end_len? any 
+---@field end_len1? any 
+---@field end_len2? any 
+---@field lead_in_shape? any 
+---@field teardrop? any 
 ---@field anchor? any 
 ---@field spin? any 
 ---@field orient? any 
----@field ball_diam? any 
----@field ball_arc? any 
+---@field slop? any 
 
----@param d? any 
----@param l? any 
----@param pitch? any 
----@param thread_angle? any 
----@param flank_angle? any 
----@param thread_depth? any 
----@param left_handed? any 
----@param bevel? any 
----@param bevel1? any 
----@param bevel2? any 
----@param blunt_start? any 
----@param blunt_start1? any 
----@param blunt_start2? any 
----@param lead_in? any 
----@param lead_in1? any 
----@param lead_in2? any 
----@param lead_in_shape? any 
----@param starts? any 
----@param internal? any 
----@param d1? any 
----@param d2? any 
----@param length? any 
----@param h? any 
----@param height? any 
----@param profile? any 
----@param slop? any 
----@param anchor? any 
----@param spin? any 
----@param orient? any 
----@param ball_diam? any 
----@param ball_arc? any 
----@overload fun(args: bosl.bspp_threaded_rod.args): any
----@return any
-function bosl.bspp_threaded_rod(d, l, pitch, thread_angle, flank_angle, thread_depth, left_handed, bevel, bevel1, bevel2, blunt_start, blunt_start1, blunt_start2, lead_in, lead_in1, lead_in2, lead_in_shape, starts, internal, d1, d2, length, h, height, profile, slop, anchor, spin, orient, ball_diam, ball_arc) end
+---@param args? bosl.bspp_threaded_rod.args|number|number[]|string
+---@return luacad.Shape
+function bosl.bspp_threaded_rod(args) end
 
----@class bosl.buttress_threaded_nut.args
+---@class bosl.buttress_threaded_nut.args: bosl.shape_args
 ---@field [1] any `nutwidth`
 ---@field [2] any `id`
 ---@field [3] any `h`
 ---@field [4] any `pitch`
----@field [5] any `left_handed`
----@field [6] any `starts`
----@field [7] any `bevel`
----@field [8] any `bevang`
----@field [9] any `ibevel`
----@field [10] any `thickness`
----@field [11] any `height`
----@field [12] any `l`
----@field [13] any `shape`
----@field [14] any `anchor`
----@field [15] any `spin`
----@field [16] any `orient`
 ---@field nutwidth? any diameter of the nut.
 ---@field id? any inner diameter of threaded hole, measured from bottom of threads
 ---@field h? any height/thickness of nut.
 ---@field pitch? any Thread spacing.
----@field left_handed? any if true, create left-handed threads.  Default = false
----@field starts? any The number of lead starts.  Default: 1
----@field bevel? any if true, bevel the outside of the nut.  Default: true for hex nuts, false for square nuts
----@field bevang? any set the angle for the outside nut bevel.  Default: 30
----@field ibevel? any if true, bevel the inside (the hole).   Default: true
----@field thickness? any height/thickness of nut.
----@field height? any height/thickness of nut.
----@field l? any height/thickness of nut.
 ---@field shape? any specifies shape of nut, either "hex" or "square".  Default: "hex"
+---@field left_handed? any if true, create left-handed threads.  Default = false
+---@field bevel? any if true, bevel the outside of the nut.  Default: true for hex nuts, false for square nuts
+---@field bevel1? any if true, bevel the outside of the nut bottom.
+---@field bevel2? any if true, bevel the outside of the nut top.
+---@field bevang? any set the angle for the outside nut bevel.  Default: 30
+---@field starts? any The number of lead starts.  Default: 1
+---@field ibevel? any if true, bevel the inside (the hole).   Default: true
+---@field ibevel1? any if true bevel the inside, bottom end.
+---@field ibevel2? any if true bevel the inside, top end.
+---@field height? any height/thickness of nut.
+---@field thickness? any height/thickness of nut.
+---@field length? any height/thickness of nut.
+---@field l? any height/thickness of nut.
+---@field blunt_start? any If true apply truncated blunt start threads at both ends.  Default: true
+---@field blunt_start1? any If true apply truncated blunt start threads bottom end.
+---@field blunt_start2? any If true apply truncated blunt start threads top end.
+---@field lead_in? any Specify linear length of the lead in section of the threading with blunt start threads
+---@field lead_in1? any Specify linear length of the lead in section of the threading at the bottom with blunt start threads
+---@field lead_in2? any Specify linear length of the lead in section of the threading at the top with blunt start threads
+---@field lead_in_ang? any Specify angular length in degrees of the lead in section of the threading with blunt start threads
+---@field lead_in_ang1? any Specify angular length in degrees of the lead in section of the threading at the bottom with blunt start threads
+---@field lead_in_ang2? any Specify angular length in degrees of the lead in section of the threading at the top with blunt start threads
+---@field end_len? any Specify the unthreaded length at the end after blunt start threads.  Default: 0
+---@field end_len1? any Specify unthreaded length at the bottom
+---@field end_len2? any Specify unthreaded length at the top
+---@field lead_in_shape? any Specify the shape of the thread lead in by giving a text string or function.  Default: "default"
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
+---@field slop? any 
 
 ---Creates a buttress-threaded nut.
 ---
@@ -2466,75 +2376,46 @@ function bosl.bspp_threaded_rod(d, l, pitch, thread_angle, flank_angle, thread_d
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/threading.scad#module-buttress_threaded_nut)
----@param nutwidth? any diameter of the nut.
----@param id? any inner diameter of threaded hole, measured from bottom of threads
----@param h? any height/thickness of nut.
----@param pitch? any Thread spacing.
----@param left_handed? any if true, create left-handed threads.  Default = false
----@param starts? any The number of lead starts.  Default: 1
----@param bevel? any if true, bevel the outside of the nut.  Default: true for hex nuts, false for square nuts
----@param bevang? any set the angle for the outside nut bevel.  Default: 30
----@param ibevel? any if true, bevel the inside (the hole).   Default: true
----@param thickness? any height/thickness of nut.
----@param height? any height/thickness of nut.
----@param l? any height/thickness of nut.
----@param shape? any specifies shape of nut, either "hex" or "square".  Default: "hex"
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@overload fun(args: bosl.buttress_threaded_nut.args): luacad.Shape
----@return luacad.Shape
-function bosl.buttress_threaded_nut(nutwidth, id, h, pitch, left_handed, starts, bevel, bevang, ibevel, thickness, height, l, shape, anchor, spin, orient) end
+---@param args? bosl.buttress_threaded_nut.args|number|number[]|string
+---@return luacad.Solid
+function bosl.buttress_threaded_nut(args) end
 
----@class bosl.buttress_threaded_rod.args
+---@class bosl.buttress_threaded_rod.args: bosl.shape_args
 ---@field [1] any `d`
 ---@field [2] any `l`
 ---@field [3] any `pitch`
----@field [4] any `left_handed`
----@field [5] any `bevel`
----@field [6] any `bevel1`
----@field [7] any `bevel2`
----@field [8] any `blunt_start`
----@field [9] any `blunt_start1`
----@field [10] any `blunt_start2`
----@field [11] any `lead_in`
----@field [12] any `lead_in1`
----@field [13] any `lead_in2`
----@field [14] any `lead_in_shape`
----@field [15] any `starts`
----@field [16] any `internal`
----@field [17] any `d1`
----@field [18] any `d2`
----@field [19] any `length`
----@field [20] any `h`
----@field [21] any `height`
----@field [22] any `anchor`
----@field [23] any `spin`
----@field [24] any `orient`
 ---@field d? any Outer diameter of threaded rod.
 ---@field l? any Length of threaded rod.
 ---@field pitch? any Thread spacing.
 ---@field left_handed? any if true, create left-handed threads.  Default = false
+---@field starts? any Number of lead starts.  Default: 1
 ---@field bevel? any if true, bevel the thread ends.  Default: false
 ---@field bevel1? any if true bevel the bottom end.
 ---@field bevel2? any if true bevel the top end.
----@field blunt_start? any If true apply truncated blunt start threads at both ends.  Default: true
----@field blunt_start1? any If true apply truncated blunt start threads bottom end.
----@field blunt_start2? any If true apply truncated blunt start threads top end.
----@field lead_in? any Specify linear length of the lead in section of the threading with blunt start threads
----@field lead_in1? any Specify linear length of the lead in section of the threading at the bottom with blunt start threads
----@field lead_in2? any Specify linear length of the lead in section of the threading at the top with blunt start threads
----@field lead_in_shape? any Specify the shape of the thread lead in by giving a text string or function.  Default: "default"
----@field starts? any Number of lead starts.  Default: 1
 ---@field internal? any If true, this is a mask for making internal threads.
 ---@field d1? any Bottom outside diameter of threads.
 ---@field d2? any Top outside diameter of threads.
 ---@field length? any Length of threaded rod.
 ---@field h? any Length of threaded rod.
 ---@field height? any Length of threaded rod.
+---@field blunt_start? any If true apply truncated blunt start threads at both ends.  Default: true
+---@field blunt_start1? any If true apply truncated blunt start threads bottom end.
+---@field blunt_start2? any If true apply truncated blunt start threads top end.
+---@field lead_in? any Specify linear length of the lead in section of the threading with blunt start threads
+---@field lead_in1? any Specify linear length of the lead in section of the threading at the bottom with blunt start threads
+---@field lead_in2? any Specify linear length of the lead in section of the threading at the top with blunt start threads
+---@field lead_in_ang? any Specify angular length in degrees of the lead in section of the threading with blunt start threads
+---@field lead_in_ang1? any Specify angular length in degrees of the lead in section of the threading at the bottom with blunt start threads
+---@field lead_in_ang2? any Specify angular length in degrees of the lead in section of the threading at the top with blunt start threads
+---@field end_len? any Specify the unthreaded length at the end after blunt start threads.  Default: 0
+---@field end_len1? any Specify unthreaded length at the bottom
+---@field end_len2? any Specify unthreaded length at the top
+---@field lead_in_shape? any Specify the shape of the thread lead in by giving a text string or function.  Default: "default"
+---@field teardrop? any If true, adds a teardrop profile to the back (Y+) side of the threaded rod, for 3d printability of horizontal holes. If numeric, specifies the proportional extra distance of the teardrop flat top from the screw center, or set to "max" for a pointed teardrop. Default: false
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
+---@field slop? any 
 
 ---Creates a buttress-threaded rod.
 ---
@@ -2548,33 +2429,9 @@ function bosl.buttress_threaded_nut(nutwidth, id, h, pitch, left_handed, starts,
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/threading.scad#module-buttress_threaded_rod)
----@param d? any Outer diameter of threaded rod.
----@param l? any Length of threaded rod.
----@param pitch? any Thread spacing.
----@param left_handed? any if true, create left-handed threads.  Default = false
----@param bevel? any if true, bevel the thread ends.  Default: false
----@param bevel1? any if true bevel the bottom end.
----@param bevel2? any if true bevel the top end.
----@param blunt_start? any If true apply truncated blunt start threads at both ends.  Default: true
----@param blunt_start1? any If true apply truncated blunt start threads bottom end.
----@param blunt_start2? any If true apply truncated blunt start threads top end.
----@param lead_in? any Specify linear length of the lead in section of the threading with blunt start threads
----@param lead_in1? any Specify linear length of the lead in section of the threading at the bottom with blunt start threads
----@param lead_in2? any Specify linear length of the lead in section of the threading at the top with blunt start threads
----@param lead_in_shape? any Specify the shape of the thread lead in by giving a text string or function.  Default: "default"
----@param starts? any Number of lead starts.  Default: 1
----@param internal? any If true, this is a mask for making internal threads.
----@param d1? any Bottom outside diameter of threads.
----@param d2? any Top outside diameter of threads.
----@param length? any Length of threaded rod.
----@param h? any Length of threaded rod.
----@param height? any Length of threaded rod.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@overload fun(args: bosl.buttress_threaded_rod.args): luacad.Shape
----@return luacad.Shape
-function bosl.buttress_threaded_rod(d, l, pitch, left_handed, bevel, bevel1, bevel2, blunt_start, blunt_start1, blunt_start2, lead_in, lead_in1, lead_in2, lead_in_shape, starts, internal, d1, d2, length, h, height, anchor, spin, orient) end
+---@param args? bosl.buttress_threaded_rod.args|number|number[]|string
+---@return luacad.Solid
+function bosl.buttress_threaded_rod(args) end
 
 ---Returns the complex conjugate of the input.
 ---
@@ -2738,9 +2595,12 @@ function bosl.ccw_polygon(poly) end
 ---@return any
 function bosl.centroid(object, eps) end
 
----@class bosl.chamfer_corner_mask.args
+---@class bosl.chamfer_corner_mask.args: bosl.shape_args
 ---@field [1] any `chamfer`
 ---@field chamfer? any Size of chamfer.
+---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
+---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
+---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
 
 ---Creates a shape to chamfer a 90° corner.
 ---
@@ -2754,22 +2614,21 @@ function bosl.centroid(object, eps) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/masks3d.scad#module-chamfer_corner_mask)
----@param chamfer? any Size of chamfer.
----@overload fun(args: bosl.chamfer_corner_mask.args): luacad.Shape
----@return luacad.Shape
-function bosl.chamfer_corner_mask(chamfer) end
+---@param args? bosl.chamfer_corner_mask.args|number|number[]|string
+---@return luacad.Solid
+function bosl.chamfer_corner_mask(args) end
 
----@class bosl.chamfer_cylinder_mask.args
+---@class bosl.chamfer_cylinder_mask.args: bosl.shape_args
 ---@field [1] any `r`
 ---@field [2] any `chamfer`
----@field [3] any `d`
----@field [4] any `ang`
----@field [5] any `from_end`
 ---@field r? any Radius of cylinder to chamfer.
 ---@field chamfer? any Size of the edge chamfered, inset from edge.
 ---@field d? any Diameter of cylinder to chamfer. Use instead of r.
 ---@field ang? any Angle of chamfer in degrees from the horizontal.  (Default: 45)
 ---@field from_end? any If true, chamfer size is measured from end of cylinder.  If false, chamfer is measured outset from the radius of the cylinder.  (Default: false)
+---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
+---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
+---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
 
 ---Creates a shape to chamfer the end of a cylinder.
 ---
@@ -2784,16 +2643,11 @@ function bosl.chamfer_corner_mask(chamfer) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/masks3d.scad#module-chamfer_cylinder_mask)
----@param r? any Radius of cylinder to chamfer.
----@param chamfer? any Size of the edge chamfered, inset from edge.
----@param d? any Diameter of cylinder to chamfer. Use instead of r.
----@param ang? any Angle of chamfer in degrees from the horizontal.  (Default: 45)
----@param from_end? any If true, chamfer size is measured from end of cylinder.  If false, chamfer is measured outset from the radius of the cylinder.  (Default: false)
----@overload fun(args: bosl.chamfer_cylinder_mask.args): luacad.Shape
----@return luacad.Shape
-function bosl.chamfer_cylinder_mask(r, chamfer, d, ang, from_end) end
+---@param args? bosl.chamfer_cylinder_mask.args|number|number[]|string
+---@return luacad.Solid
+function bosl.chamfer_cylinder_mask(args) end
 
----@class bosl.chamfer_edge_mask.args
+---@class bosl.chamfer_edge_mask.args: bosl.shape_args
 ---@field [1] any `l`
 ---@field [2] any `chamfer`
 ---@field [3] any `excess`
@@ -2806,6 +2660,9 @@ function bosl.chamfer_cylinder_mask(r, chamfer, d, ang, from_end) end
 ---@field h? any Length of mask.  Default: $edge_length if defined
 ---@field length? any Length of mask.  Default: $edge_length if defined
 ---@field height? any Length of mask.  Default: $edge_length if defined
+---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
+---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
+---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
 
 ---Creates a shape to chamfer a 90° edge.
 ---
@@ -2819,15 +2676,9 @@ function bosl.chamfer_cylinder_mask(r, chamfer, d, ang, from_end) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/masks3d.scad#module-chamfer_edge_mask)
----@param l? any Length of mask.  Default: $edge_length if defined
----@param chamfer? any Size of chamfer.
----@param excess? any The extra amount to add to the length of the mask so that it differences away from other shapes cleanly.  Default: `0.1`
----@param h? any Length of mask.  Default: $edge_length if defined
----@param length? any Length of mask.  Default: $edge_length if defined
----@param height? any Length of mask.  Default: $edge_length if defined
----@overload fun(args: bosl.chamfer_edge_mask.args): luacad.Shape
----@return luacad.Shape
-function bosl.chamfer_edge_mask(l, chamfer, excess, h, length, height) end
+---@param args? bosl.chamfer_edge_mask.args|number|number[]|string
+---@return luacad.Solid
+function bosl.chamfer_edge_mask(args) end
 
 ---Compute the Cholesky factorization of a matrix.
 ---
@@ -3338,7 +3189,7 @@ function bosl.convex_offset_extrude(height, h, l, center, region, path, twist, s
 ---@return any
 function bosl.convolve(p, q) end
 
----@class bosl.corner_mask.args
+---@class bosl.corner_mask.args: bosl.shape_args
 ---@field [1] any `except`
 ---@field except? any Corners to explicitly NOT mask.  See [Specifying Corners](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-specifying-corners).  Default: No corners.
 
@@ -3356,12 +3207,11 @@ function bosl.convolve(p, q) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#module-corner_mask)
----@param except? any Corners to explicitly NOT mask.  See [Specifying Corners](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-specifying-corners).  Default: No corners.
----@overload fun(args: bosl.corner_mask.args): luacad.Shape
+---@param args? bosl.corner_mask.args|number|number[]|string
 ---@return luacad.Shape
-function bosl.corner_mask(except) end
+function bosl.corner_mask(args) end
 
----@class bosl.corner_profile.args
+---@class bosl.corner_profile.args: bosl.shape_args
 ---@field [1] any `except`
 ---@field except? any Corners to explicitly NOT mask.  See [Specifying Corners](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-specifying-corners).  Default: No corners.
 
@@ -3379,30 +3229,22 @@ function bosl.corner_mask(except) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#module-corner_profile)
----@param except? any Corners to explicitly NOT mask.  See [Specifying Corners](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-specifying-corners).  Default: No corners.
----@overload fun(args: bosl.corner_profile.args): luacad.Shape
+---@param args? bosl.corner_profile.args|number|number[]|string
 ---@return luacad.Shape
-function bosl.corner_profile(except) end
+function bosl.corner_profile(args) end
 
----@class bosl.corrugated_wall.args
+---@class bosl.corrugated_wall.args: bosl.shape_args
 ---@field [1] any `h`
 ---@field [2] any `l`
 ---@field [3] any `thick`
----@field [4] any `wall`
----@field [5] any `strut`
----@field [6] any `anchor`
----@field [7] any `spin`
----@field [8] any `orient`
----@field [9] any `fn`
 ---@field h? any height of strut wall.
 ---@field l? any length of strut wall.
 ---@field thick? any thickness of strut wall.
----@field wall? any thickness of corrugations.
 ---@field strut? any the width of the frame.
+---@field wall? any thickness of corrugations.
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
 
 ---Makes a corrugated rectangular wall.
 ---
@@ -3415,18 +3257,9 @@ function bosl.corner_profile(except) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/walls.scad#module-corrugated_wall)
----@param h? any height of strut wall.
----@param l? any length of strut wall.
----@param thick? any thickness of strut wall.
----@param wall? any thickness of corrugations.
----@param strut? any the width of the frame.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.corrugated_wall.args): luacad.Shape
----@return luacad.Shape
-function bosl.corrugated_wall(h, l, thick, wall, strut, anchor, spin, orient, fn) end
+---@param args? bosl.corrugated_wall.args|number|number[]|string
+---@return luacad.Solid
+function bosl.corrugated_wall(args) end
 
 ---Returns the hyperbolic cosine of the given value.
 ---
@@ -3575,25 +3408,23 @@ function bosl.crown_gear(circ_pitch, teeth, backing, face_width, pressure_angle,
 ---@return any
 function bosl.cube(size, center, anchor, spin, orient) end
 
----@class bosl.cubetruss.args
----@field [1] any `size`
----@field [2] any `strut`
----@field [3] any `extents`
----@field [4] any `bracing`
----@field [5] any `clipthick`
----@field [6] any `anchor`
----@field [7] any `spin`
----@field [8] any `orient`
----@field [9] any `fn`
+---@class bosl.cubetruss.args: bosl.shape_args
+---@field [1] any `extents`
+---@field [2] any `clips`
+---@field [3] any `bracing`
+---@field [4] any `size`
+---@field [5] any `strut`
+---@field [6] any `clipthick`
+---@field extents? any The number of cubes in length to make the truss.  If given as a [X,Y,Z] vector, specifies the number of cubes in each dimension.
+---@field clips? any List of vectors pointing towards the sides to add clips to.
+---@field bracing? any If true, adds internal cross-braces.  Default: `$cubetruss_bracing` (usually true)
 ---@field size? any The length of each side of the cubetruss cubes.  Default: `$cubetruss_size` (usually 30)
 ---@field strut? any The width of the struts on the cubetruss cubes.  Default: `$cubetruss_strut_size` (usually 3)
----@field extents? any The number of cubes in length to make the truss.  If given as a [X,Y,Z] vector, specifies the number of cubes in each dimension.
----@field bracing? any If true, adds internal cross-braces.  Default: `$cubetruss_bracing` (usually true)
 ---@field clipthick? any The thickness of the clips.  Default: `$cubetruss_clip_thickness` (usually 1.6)
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
+---@field slop? any 
 
 ---Creates a multi-cube straight cubetruss shape.
 ---
@@ -3605,36 +3436,23 @@ function bosl.cube(size, center, anchor, spin, orient) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/cubetruss.scad#module-cubetruss)
----@param size? any The length of each side of the cubetruss cubes.  Default: `$cubetruss_size` (usually 30)
----@param strut? any The width of the struts on the cubetruss cubes.  Default: `$cubetruss_strut_size` (usually 3)
----@param extents? any The number of cubes in length to make the truss.  If given as a [X,Y,Z] vector, specifies the number of cubes in each dimension.
----@param bracing? any If true, adds internal cross-braces.  Default: `$cubetruss_bracing` (usually true)
----@param clipthick? any The thickness of the clips.  Default: `$cubetruss_clip_thickness` (usually 1.6)
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.cubetruss.args): luacad.Shape
----@return luacad.Shape
-function bosl.cubetruss(size, strut, extents, bracing, clipthick, anchor, spin, orient, fn) end
+---@param args? bosl.cubetruss.args|number|number[]|string
+---@return luacad.Solid
+function bosl.cubetruss(args) end
 
----@class bosl.cubetruss_clip.args
----@field [1] any `size`
----@field [2] any `strut`
----@field [3] any `extents`
+---@class bosl.cubetruss_clip.args: bosl.shape_args
+---@field [1] any `extents`
+---@field [2] any `size`
+---@field [3] any `strut`
 ---@field [4] any `clipthick`
----@field [5] any `anchor`
----@field [6] any `spin`
----@field [7] any `orient`
----@field [8] any `fn`
+---@field extents? any How many cubes to separate the clips by.
 ---@field size? any The length of each side of the cubetruss cubes.  Default: `$cubetruss_size` (usually 30)
 ---@field strut? any The width of the struts on the cubetruss cubes.  Default: `$cubetruss_strut_size` (usually 3)
----@field extents? any How many cubes to separate the clips by.
 ---@field clipthick? any The thickness of the clip.  Default: `$cubetruss_clip_thickness` (usually 1.6)
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
+---@field slop? any 
 
 ---Creates a clip for the end of a cubetruss to snap-lock it to another cubetruss.
 ---
@@ -3646,39 +3464,27 @@ function bosl.cubetruss(size, strut, extents, bracing, clipthick, anchor, spin, 
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/cubetruss.scad#module-cubetruss_clip)
----@param size? any The length of each side of the cubetruss cubes.  Default: `$cubetruss_size` (usually 30)
----@param strut? any The width of the struts on the cubetruss cubes.  Default: `$cubetruss_strut_size` (usually 3)
----@param extents? any How many cubes to separate the clips by.
----@param clipthick? any The thickness of the clip.  Default: `$cubetruss_clip_thickness` (usually 1.6)
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.cubetruss_clip.args): luacad.Shape
----@return luacad.Shape
-function bosl.cubetruss_clip(size, strut, extents, clipthick, anchor, spin, orient, fn) end
+---@param args? bosl.cubetruss_clip.args|number|number[]|string
+---@return luacad.Solid
+function bosl.cubetruss_clip(args) end
 
----@class bosl.cubetruss_corner.args
----@field [1] any `size`
----@field [2] any `h`
----@field [3] any `strut`
----@field [4] any `extents`
----@field [5] any `bracing`
+---@class bosl.cubetruss_corner.args: bosl.shape_args
+---@field [1] any `h`
+---@field [2] any `extents`
+---@field [3] any `bracing`
+---@field [4] any `size`
+---@field [5] any `strut`
 ---@field [6] any `clipthick`
----@field [7] any `anchor`
----@field [8] any `spin`
----@field [9] any `orient`
----@field [10] any `fn`
----@field size? any The length of each side of the cubetruss cubes.  Default: `$cubetruss_size` (usually 30)
 ---@field h? any The number of cubes high to make the base and horizontal extents.
----@field strut? any The width of the struts on the cubetruss cubes.  Default: `$cubetruss_strut_size` (usually 3)
 ---@field extents? any The number of cubes to extend beyond the corner.  If given as a vector of cube counts, gives the number of cubes to extend right, back, left, front, and up in order.  If the vector is shorter than length 5 the extra cube counts are taken to be zero.
 ---@field bracing? any If true, adds internal cross-braces.  Default: `$cubetruss_bracing` (usually true)
+---@field size? any The length of each side of the cubetruss cubes.  Default: `$cubetruss_size` (usually 30)
+---@field strut? any The width of the struts on the cubetruss cubes.  Default: `$cubetruss_strut_size` (usually 3)
 ---@field clipthick? any The thickness of the clips.  Default: `$cubetruss_clip_thickness` (usually 1.6)
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
+---@field slop? any 
 
 ---Creates a multi-cube corner cubetruss shape.
 ---
@@ -3690,19 +3496,9 @@ function bosl.cubetruss_clip(size, strut, extents, clipthick, anchor, spin, orie
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/cubetruss.scad#module-cubetruss_corner)
----@param size? any The length of each side of the cubetruss cubes.  Default: `$cubetruss_size` (usually 30)
----@param h? any The number of cubes high to make the base and horizontal extents.
----@param strut? any The width of the struts on the cubetruss cubes.  Default: `$cubetruss_strut_size` (usually 3)
----@param extents? any The number of cubes to extend beyond the corner.  If given as a vector of cube counts, gives the number of cubes to extend right, back, left, front, and up in order.  If the vector is shorter than length 5 the extra cube counts are taken to be zero.
----@param bracing? any If true, adds internal cross-braces.  Default: `$cubetruss_bracing` (usually true)
----@param clipthick? any The thickness of the clips.  Default: `$cubetruss_clip_thickness` (usually 1.6)
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.cubetruss_corner.args): luacad.Shape
----@return luacad.Shape
-function bosl.cubetruss_corner(size, h, strut, extents, bracing, clipthick, anchor, spin, orient, fn) end
+---@param args? bosl.cubetruss_corner.args|number|number[]|string
+---@return luacad.Solid
+function bosl.cubetruss_corner(args) end
 
 ---Returns the length of a cubetruss truss.
 ---
@@ -3721,23 +3517,19 @@ function bosl.cubetruss_corner(size, h, strut, extents, bracing, clipthick, anch
 ---@return any
 function bosl.cubetruss_dist(cubes, gaps, size, strut) end
 
----@class bosl.cubetruss_foot.args
----@field [1] any `size`
----@field [2] any `w`
+---@class bosl.cubetruss_foot.args: bosl.shape_args
+---@field [1] any `w`
+---@field [2] any `size`
 ---@field [3] any `strut`
 ---@field [4] any `clipthick`
----@field [5] any `anchor`
----@field [6] any `spin`
----@field [7] any `orient`
----@field [8] any `fn`
----@field size? any The length of each side of the cubetruss cubes.  Default: `$cubetruss_size` (usually 30)
 ---@field w? any The number of cube segments to span between the clips.  Default: 1
+---@field size? any The length of each side of the cubetruss cubes.  Default: `$cubetruss_size` (usually 30)
 ---@field strut? any The width of the struts on the cubetruss cubes.  Default: `$cubetruss_strut_size` (usually 3)
 ---@field clipthick? any The thickness of the clips.  Default: `$cubetruss_clip_thickness` (usually 1.6)
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
+---@field slop? any 
 
 ---Creates a foot that can connect two cubetrusses.
 ---
@@ -3749,35 +3541,25 @@ function bosl.cubetruss_dist(cubes, gaps, size, strut) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/cubetruss.scad#module-cubetruss_foot)
----@param size? any The length of each side of the cubetruss cubes.  Default: `$cubetruss_size` (usually 30)
----@param w? any The number of cube segments to span between the clips.  Default: 1
----@param strut? any The width of the struts on the cubetruss cubes.  Default: `$cubetruss_strut_size` (usually 3)
----@param clipthick? any The thickness of the clips.  Default: `$cubetruss_clip_thickness` (usually 1.6)
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.cubetruss_foot.args): luacad.Shape
----@return luacad.Shape
-function bosl.cubetruss_foot(size, w, strut, clipthick, anchor, spin, orient, fn) end
+---@param args? bosl.cubetruss_foot.args|number|number[]|string
+---@return luacad.Solid
+function bosl.cubetruss_foot(args) end
 
----@class bosl.cubetruss_joiner.args
----@field [1] any `size`
----@field [2] any `w`
----@field [3] any `strut`
----@field [4] any `clipthick`
----@field [5] any `anchor`
----@field [6] any `spin`
----@field [7] any `orient`
----@field [8] any `fn`
----@field size? any The length of each side of the cubetruss cubes.  Default: `$cubetruss_size` (usually 30)
+---@class bosl.cubetruss_joiner.args: bosl.shape_args
+---@field [1] any `w`
+---@field [2] any `vert`
+---@field [3] any `size`
+---@field [4] any `strut`
+---@field [5] any `clipthick`
 ---@field w? any The number of cube segments to span between the clips.  Default: 1
+---@field vert? any If true, add vertical risers to clip to the ends of the cubetruss trusses.  Default: true
+---@field size? any The length of each side of the cubetruss cubes.  Default: `$cubetruss_size` (usually 30)
 ---@field strut? any The width of the struts on the cubetruss cubes.  Default: `$cubetruss_strut_size` (usually 3)
 ---@field clipthick? any The thickness of the clips.  Default: `$cubetruss_clip_thickness` (usually 1.6)
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
+---@field slop? any 
 
 ---Creates a joiner that can connect two cubetrusses end-to-end.
 ---
@@ -3789,33 +3571,21 @@ function bosl.cubetruss_foot(size, w, strut, clipthick, anchor, spin, orient, fn
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/cubetruss.scad#module-cubetruss_joiner)
----@param size? any The length of each side of the cubetruss cubes.  Default: `$cubetruss_size` (usually 30)
----@param w? any The number of cube segments to span between the clips.  Default: 1
----@param strut? any The width of the struts on the cubetruss cubes.  Default: `$cubetruss_strut_size` (usually 3)
----@param clipthick? any The thickness of the clips.  Default: `$cubetruss_clip_thickness` (usually 1.6)
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.cubetruss_joiner.args): luacad.Shape
----@return luacad.Shape
-function bosl.cubetruss_joiner(size, w, strut, clipthick, anchor, spin, orient, fn) end
+---@param args? bosl.cubetruss_joiner.args|number|number[]|string
+---@return luacad.Solid
+function bosl.cubetruss_joiner(args) end
 
----@class bosl.cubetruss_segment.args
+---@class bosl.cubetruss_segment.args: bosl.shape_args
 ---@field [1] any `size`
 ---@field [2] any `strut`
 ---@field [3] any `bracing`
----@field [4] any `anchor`
----@field [5] any `spin`
----@field [6] any `orient`
----@field [7] any `fn`
 ---@field size? any The length of each side of the cubetruss cubes.  Default: `$cubetruss_size` (usually 30)
 ---@field strut? any The width of the struts on the cubetruss cubes.  Default: `$cubetruss_strut_size` (usually 3)
 ---@field bracing? any If true, adds internal cross-braces.  Default: `$cubetruss_bracing` (usually true)
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
+---@field slop? any 
 
 ---Creates a single cubetruss cube.
 ---
@@ -3827,32 +3597,21 @@ function bosl.cubetruss_joiner(size, w, strut, clipthick, anchor, spin, orient, 
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/cubetruss.scad#module-cubetruss_segment)
----@param size? any The length of each side of the cubetruss cubes.  Default: `$cubetruss_size` (usually 30)
----@param strut? any The width of the struts on the cubetruss cubes.  Default: `$cubetruss_strut_size` (usually 3)
----@param bracing? any If true, adds internal cross-braces.  Default: `$cubetruss_bracing` (usually true)
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.cubetruss_segment.args): luacad.Shape
----@return luacad.Shape
-function bosl.cubetruss_segment(size, strut, bracing, anchor, spin, orient, fn) end
+---@param args? bosl.cubetruss_segment.args|number|number[]|string
+---@return luacad.Solid
+function bosl.cubetruss_segment(args) end
 
----@class bosl.cubetruss_support.args
+---@class bosl.cubetruss_support.args: bosl.shape_args
 ---@field [1] any `size`
 ---@field [2] any `strut`
 ---@field [3] any `extents`
----@field [4] any `anchor`
----@field [5] any `spin`
----@field [6] any `orient`
----@field [7] any `fn`
 ---@field size? any The length of each side of the cubetruss cubes.  Default: `$cubetruss_size` (usually 30)
 ---@field strut? any The width of the struts on the cubetruss cubes.  Default: `$cubetruss_strut_size` (usually 3)
 ---@field extents? any If given as an integer, specifies the number of vertical segments for the support.  If given as a list of 3 integers, specifies the number of segments in the X, Y, and Z directions.  Default: 1.
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
+---@field slop? any 
 
 ---Creates a cubetruss support structure shape.
 ---
@@ -3864,32 +3623,23 @@ function bosl.cubetruss_segment(size, strut, bracing, anchor, spin, orient, fn) 
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/cubetruss.scad#module-cubetruss_support)
----@param size? any The length of each side of the cubetruss cubes.  Default: `$cubetruss_size` (usually 30)
----@param strut? any The width of the struts on the cubetruss cubes.  Default: `$cubetruss_strut_size` (usually 3)
----@param extents? any If given as an integer, specifies the number of vertical segments for the support.  If given as a list of 3 integers, specifies the number of segments in the X, Y, and Z directions.  Default: 1.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.cubetruss_support.args): luacad.Shape
----@return luacad.Shape
-function bosl.cubetruss_support(size, strut, extents, anchor, spin, orient, fn) end
+---@param args? bosl.cubetruss_support.args|number|number[]|string
+---@return luacad.Solid
+function bosl.cubetruss_support(args) end
 
----@class bosl.cubetruss_uclip.args
----@field [1] any `size`
----@field [2] any `strut`
----@field [3] any `clipthick`
----@field [4] any `anchor`
----@field [5] any `spin`
----@field [6] any `orient`
----@field [7] any `fn`
+---@class bosl.cubetruss_uclip.args: bosl.shape_args
+---@field [1] any `dual`
+---@field [2] any `size`
+---@field [3] any `strut`
+---@field [4] any `clipthick`
+---@field dual? any If true, create a clip to clip around two adjacent struts.  If false, just fit around one strut.  Default: true
 ---@field size? any The length of each side of the cubetruss cubes.  Default: `$cubetruss_size` (usually 30)
 ---@field strut? any The width of the struts on the cubetruss cubes.  Default: `$cubetruss_strut_size` (usually 3)
 ---@field clipthick? any The thickness of the clips.  Default: `$cubetruss_clip_thickness` (usually 1.6)
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
+---@field slop? any 
 
 ---Creates a joiner that can connect two cubetrusses end-to-end.
 ---
@@ -3901,16 +3651,9 @@ function bosl.cubetruss_support(size, strut, extents, anchor, spin, orient, fn) 
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/cubetruss.scad#module-cubetruss_uclip)
----@param size? any The length of each side of the cubetruss cubes.  Default: `$cubetruss_size` (usually 30)
----@param strut? any The width of the struts on the cubetruss cubes.  Default: `$cubetruss_strut_size` (usually 3)
----@param clipthick? any The thickness of the clips.  Default: `$cubetruss_clip_thickness` (usually 1.6)
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.cubetruss_uclip.args): luacad.Shape
----@return luacad.Shape
-function bosl.cubetruss_uclip(size, strut, clipthick, anchor, spin, orient, fn) end
+---@param args? bosl.cubetruss_uclip.args|number|number[]|string
+---@return luacad.Solid
+function bosl.cubetruss_uclip(args) end
 
 ---@class bosl.cuboid.args: bosl.shape_args
 ---@field [1] any `size`
@@ -4834,31 +4577,33 @@ function bosl.difference(...) end
 ---@return luacad.Shape
 function bosl.distribute(spacing, sizes, dir, l, p) end
 
----@class bosl.dovetail.args
----@field [1] any `h`
----@field [2] any `w`
----@field [3] any `width`
----@field [4] any `height`
----@field [5] any `thickness`
----@field [6] any `angle`
----@field [7] any `slide`
----@field [8] any `r`
----@field [9] any `anchor`
----@field [10] any `spin`
----@field [11] any `orient`
----@field [12] any `fn`
----@field h? any Height of the dovetail (the amount it projects from its base)
----@field w? any Width (at the wider, top end) of the dovetail before tapering
+---@class bosl.dovetail.args: bosl.shape_args
+---@field [1] any `gender`
+---@field [2] any `width`
+---@field [3] any `height`
+---@field [4] any `slide`
+---@field [5] any `h`
+---@field [6] any `w`
+---@field gender? any A string, "male" or "female", to specify the gender of the dovetail.
 ---@field width? any Width (at the wider, top end) of the dovetail before tapering
 ---@field height? any Height of the dovetail (the amount it projects from its base)
----@field thickness? any Distance the dovetail slides when you assemble it (length of sliding dovetails, thickness of regular dovetails)
----@field angle? any angle (in degrees) of the dovetail.  Specify only one of slope and angle.
 ---@field slide? any Distance the dovetail slides when you assemble it (length of sliding dovetails, thickness of regular dovetails)
+---@field h? any Height of the dovetail (the amount it projects from its base)
+---@field w? any Width (at the wider, top end) of the dovetail before tapering
+---@field angle? any angle (in degrees) of the dovetail.  Specify only one of slope and angle.
+---@field slope? any slope of the dovetail.  Standard woodworking slopes are 4, 6, or 8.  Default: 6.
+---@field thickness? any Distance the dovetail slides when you assemble it (length of sliding dovetails, thickness of regular dovetails)
+---@field taper? any taper angle (in degrees). Dovetail gets narrower by this angle.  Default: no taper
+---@field back_width? any width of right hand end of the dovetail.  This alternate method of specifying the taper may be easier to manage.  Specify only one of `taper` and `back_width`.  Note that `back_width` should be smaller than `width` to taper in the customary direction, with the smaller end at the back.
+---@field chamfer? any amount to chamfer the corners of the joint (Default: no chamfer)
+---@field extra? any amount of extra length and base extension added to dovetails for unions and differences.  Default: 0.01
 ---@field r? any amount to round over the corners of the joint (Default: no rounding)
+---@field radius? any amount to round over the corners of the joint (Default: no rounding)
+---@field round? any true to round both corners of the dovetail and give it a puzzle piece look.  Default: false.
 ---@field anchor? any 
 ---@field spin? any 
 ---@field orient? any 
----@field fn? any 
+---@field slop? any 
 
 ---Creates a possibly tapered dovetail shape.
 ---
@@ -4880,21 +4625,9 @@ function bosl.distribute(spacing, sizes, dir, l, p) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/joiners.scad#module-dovetail)
----@param h? any Height of the dovetail (the amount it projects from its base)
----@param w? any Width (at the wider, top end) of the dovetail before tapering
----@param width? any Width (at the wider, top end) of the dovetail before tapering
----@param height? any Height of the dovetail (the amount it projects from its base)
----@param thickness? any Distance the dovetail slides when you assemble it (length of sliding dovetails, thickness of regular dovetails)
----@param angle? any angle (in degrees) of the dovetail.  Specify only one of slope and angle.
----@param slide? any Distance the dovetail slides when you assemble it (length of sliding dovetails, thickness of regular dovetails)
----@param r? any amount to round over the corners of the joint (Default: no rounding)
----@param anchor? any 
----@param spin? any 
----@param orient? any 
----@param fn? any 
----@overload fun(args: bosl.dovetail.args): luacad.Shape
----@return luacad.Shape
-function bosl.dovetail(h, w, width, height, thickness, angle, slide, r, anchor, spin, orient, fn) end
+---@param args? bosl.dovetail.args|number|number[]|string
+---@return luacad.Solid
+function bosl.dovetail(args) end
 
 ---@class bosl.down.args
 ---@field [1] any `z`
@@ -4949,7 +4682,7 @@ function bosl.down(z, p) end
 ---@return any
 function bosl.echo_matrix(A) end
 
----@class bosl.edge_mask.args
+---@class bosl.edge_mask.args: bosl.shape_args
 ---@field [1] any `edges`
 ---@field [2] any `except`
 ---@field edges? any Edges to mask.  See [Specifying Edges](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-specifying-edges).  Default: All edges.
@@ -4970,13 +4703,11 @@ function bosl.echo_matrix(A) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#module-edge_mask)
----@param edges? any Edges to mask.  See [Specifying Edges](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-specifying-edges).  Default: All edges.
----@param except? any Edges to explicitly NOT mask.  See [Specifying Edges](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-specifying-edges).  Default: No edges.
----@overload fun(args: bosl.edge_mask.args): luacad.Shape
+---@param args? bosl.edge_mask.args|number|number[]|string
 ---@return luacad.Shape
-function bosl.edge_mask(edges, except) end
+function bosl.edge_mask(args) end
 
----@class bosl.edge_profile.args
+---@class bosl.edge_profile.args: bosl.shape_args
 ---@field [1] any `edges`
 ---@field [2] any `except`
 ---@field [3] any `excess`
@@ -4999,17 +4730,13 @@ function bosl.edge_mask(edges, except) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#module-edge_profile)
----@param edges? any Edges to mask.  See [Specifying Edges](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-specifying-edges).  Default: All edges.
----@param except? any Edges to explicitly NOT mask.  See [Specifying Edges](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-specifying-edges).  Default: No edges.
----@param excess? any Excess length to extrude the profile to make edge masks.  Default: 0.01
----@overload fun(args: bosl.edge_profile.args): luacad.Shape
+---@param args? bosl.edge_profile.args|number|number[]|string
 ---@return luacad.Shape
-function bosl.edge_profile(edges, except, excess) end
+function bosl.edge_profile(args) end
 
----@class bosl.edge_profile_asym.args
+---@class bosl.edge_profile_asym.args: bosl.shape_args
 ---@field [1] any `edges`
 ---@field [2] any `except`
----@field [3] any `excess`
 ---@field edges? any Edges to mask.  See [Specifying Edges](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-specifying-edges).  Default: All edges.
 ---@field except? any Edges to explicitly NOT mask.  See [Specifying Edges](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-specifying-edges).  Default: No edges.
 ---@field excess? any Excess length to extrude the profile to make edge masks.  Default: 0.01
@@ -5038,12 +4765,9 @@ function bosl.edge_profile(edges, except, excess) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#module-edge_profile_asym)
----@param edges? any Edges to mask.  See [Specifying Edges](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-specifying-edges).  Default: All edges.
----@param except? any Edges to explicitly NOT mask.  See [Specifying Edges](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-specifying-edges).  Default: No edges.
----@param excess? any Excess length to extrude the profile to make edge masks.  Default: 0.01
----@overload fun(args: bosl.edge_profile_asym.args): luacad.Shape
+---@param args? bosl.edge_profile_asym.args|number|number[]|string
 ---@return luacad.Shape
-function bosl.edge_profile_asym(edges, except, excess) end
+function bosl.edge_profile_asym(args) end
 
 ---@class bosl.egg.args: bosl.shape_args
 ---@field [1] any `length`
@@ -5252,7 +4976,7 @@ function bosl.exponential_rands(n, lambda, seed) end
 ---@return luacad.Shape
 function bosl.expose_anchors(p, opacity) end
 
----@class bosl.face_mask.args
+---@class bosl.face_mask.args: bosl.shape_args
 ---@field [1] any `edges`
 ---@field edges? any Faces to mask.  See  [Specifying Faces](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-specifying-faces) for information on specifying faces.  Default: All faces
 
@@ -5271,13 +4995,11 @@ function bosl.expose_anchors(p, opacity) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#module-face_mask)
----@param edges? any Faces to mask.  See  [Specifying Faces](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-specifying-faces) for information on specifying faces.  Default: All faces
----@overload fun(args: bosl.face_mask.args): luacad.Shape
+---@param args? bosl.face_mask.args|number|number[]|string
 ---@return luacad.Shape
-function bosl.face_mask(edges) end
+function bosl.face_mask(args) end
 
----@class bosl.face_profile.args
----@field [1] any `excess`
+---@class bosl.face_profile.args: bosl.shape_args
 ---@field excess? any Excess length to extrude the profile to make edge masks.  Default: 0.01
 
 ---Extrudes a 2D edge profile into a mask for all edges and corners of the given faces on the parent.
@@ -5293,10 +5015,9 @@ function bosl.face_mask(edges) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#module-face_profile)
----@param excess? any Excess length to extrude the profile to make edge masks.  Default: 0.01
----@overload fun(args: bosl.face_profile.args): luacad.Shape
+---@param args? bosl.face_profile.args|number|number[]|string
 ---@return luacad.Shape
-function bosl.face_profile(excess) end
+function bosl.face_profile(args) end
 
 ---Returns the factorial of the given integer.
 ---
@@ -5387,188 +5108,29 @@ function bosl.fit_to_box(pts, lo, hi) end
 ---@return any
 function bosl.flatten(l) end
 
----@class bosl.folding_hinge_mask.args
----@field [1] any `size`
----@field [2] any `h`
----@field [3] any `l`
----@field [4] any `w`
----@field [5] any `d`
----@field [6] any `od`
----@field [7] any `id`
----@field [8] any `length`
----@field [9] any `width`
----@field [10] any `height`
----@field [11] any `thickness`
----@field [12] any `thick`
----@field [13] any `wall`
----@field [14] any `strut`
----@field [15] any `base`
----@field [16] any `ang`
----@field [17] any `angle`
----@field [18] any `slide`
----@field [19] any `n`
----@field [20] any `r`
----@field [21] any `extents`
----@field [22] any `bracing`
----@field [23] any `clipthick`
----@field [24] any `shaft`
----@field [25] any `shaft_len`
----@field [26] any `depth`
----@field [27] any `trade_size`
----@field [28] any `tab`
----@field [29] any `tabwall`
----@field [30] any `max_bridge`
----@field [31] any `wirediam`
----@field [32] any `path`
----@field [33] any `cubes`
----@field [34] any `gaps`
----@field [35] any `segs`
----@field [36] any `offset`
----@field [37] any `inner`
----@field [38] any `arm_height`
----@field [39] any `layerheight`
----@field [40] any `foldangle`
----@field [41] any `hingegap`
----@field [42] any `neck_d`
----@field [43] any `thread_od`
----@field [44] any `support_d`
----@field [45] any `pitch`
----@field [46] any `tolerance`
----@field [47] any `neck_od`
----@field [48] any `texture`
----@field [49] any `support`
----@field [50] any `name`
----@field [51] any `nub_depth`
----@field [52] any `slot`
----@field [53] any `compression`
----@field [54] any `lev`
----@field [55] any `anchor`
----@field [56] any `spin`
----@field [57] any `orient`
----@field [58] any `fn`
----@field [59] any `cone`
----@field size? any 
----@field h? any 
+---@class bosl.folding_hinge_mask.args: bosl.shape_args
+---@field [1] any `l`
+---@field [2] any `thick`
+---@field [3] any `layerheight`
+---@field [4] any `foldangle`
+---@field [5] any `hingegap`
+---@field [6] any `anchor`
+---@field [7] any `spin`
+---@field [8] any `orient`
+---@field [9] any `slop`
 ---@field l? any 
----@field w? any 
----@field d? any 
----@field od? any 
----@field id? any 
----@field length? any 
----@field width? any 
----@field height? any 
----@field thickness? any 
 ---@field thick? any 
----@field wall? any 
----@field strut? any 
----@field base? any 
----@field ang? any 
----@field angle? any 
----@field slide? any 
----@field n? any 
----@field r? any 
----@field extents? any 
----@field bracing? any 
----@field clipthick? any 
----@field shaft? any 
----@field shaft_len? any 
----@field depth? any 
----@field trade_size? any 
----@field tab? any 
----@field tabwall? any 
----@field max_bridge? any 
----@field wirediam? any 
----@field path? any 
----@field cubes? any 
----@field gaps? any 
----@field segs? any 
----@field offset? any 
----@field inner? any 
----@field arm_height? any 
 ---@field layerheight? any 
 ---@field foldangle? any 
 ---@field hingegap? any 
----@field neck_d? any 
----@field thread_od? any 
----@field support_d? any 
----@field pitch? any 
----@field tolerance? any 
----@field neck_od? any 
----@field texture? any 
----@field support? any 
----@field name? any 
----@field nub_depth? any 
----@field slot? any 
----@field compression? any 
----@field lev? any 
 ---@field anchor? any 
 ---@field spin? any 
 ---@field orient? any 
----@field fn? any 
----@field cone? any 
+---@field slop? any 
 
----@param size? any 
----@param h? any 
----@param l? any 
----@param w? any 
----@param d? any 
----@param od? any 
----@param id? any 
----@param length? any 
----@param width? any 
----@param height? any 
----@param thickness? any 
----@param thick? any 
----@param wall? any 
----@param strut? any 
----@param base? any 
----@param ang? any 
----@param angle? any 
----@param slide? any 
----@param n? any 
----@param r? any 
----@param extents? any 
----@param bracing? any 
----@param clipthick? any 
----@param shaft? any 
----@param shaft_len? any 
----@param depth? any 
----@param trade_size? any 
----@param tab? any 
----@param tabwall? any 
----@param max_bridge? any 
----@param wirediam? any 
----@param path? any 
----@param cubes? any 
----@param gaps? any 
----@param segs? any 
----@param offset? any 
----@param inner? any 
----@param arm_height? any 
----@param layerheight? any 
----@param foldangle? any 
----@param hingegap? any 
----@param neck_d? any 
----@param thread_od? any 
----@param support_d? any 
----@param pitch? any 
----@param tolerance? any 
----@param neck_od? any 
----@param texture? any 
----@param support? any 
----@param name? any 
----@param nub_depth? any 
----@param slot? any 
----@param compression? any 
----@param lev? any 
----@param anchor? any 
----@param spin? any 
----@param orient? any 
----@param fn? any 
----@param cone? any 
----@overload fun(args: bosl.folding_hinge_mask.args): any
----@return any
-function bosl.folding_hinge_mask(size, h, l, w, d, od, id, length, width, height, thickness, thick, wall, strut, base, ang, angle, slide, n, r, extents, bracing, clipthick, shaft, shaft_len, depth, trade_size, tab, tabwall, max_bridge, wirediam, path, cubes, gaps, segs, offset, inner, arm_height, layerheight, foldangle, hingegap, neck_d, thread_od, support_d, pitch, tolerance, neck_od, texture, support, name, nub_depth, slot, compression, lev, anchor, spin, orient, fn, cone) end
+---@param args? bosl.folding_hinge_mask.args|number|number[]|string
+---@return luacad.Solid
+function bosl.folding_hinge_mask(args) end
 
 ---Coerces non-list values into a list.
 ---
@@ -5732,7 +5294,7 @@ function bosl.frame_map(x, y, z, p, reverse) end
 ---@return luacad.Shape
 function bosl.frame_ref(s, opacity) end
 
----@class bosl.front_half.args
+---@class bosl.front_half.args: bosl.shape_args
 ---@field [1] any `s`
 ---@field [2] any `y`
 ---@field [3] any `planar`
@@ -5757,13 +5319,9 @@ function bosl.frame_ref(s, opacity) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/partitions.scad#functionmodule-front_half)
----@param s? any Mask size to use.  Use a number larger than twice your object's largest axis.  If you make this too large, OpenSCAD's preview rendering may display the wrong half.  (Module version)  Default: 100
----@param y? any The Y coordinate of the cut-plane.  Default: 0
----@param planar? any If true, perform a 2D operation.  (Module version)  Default: false.
----@param p? any VNF, region or path to slice (function version)
----@overload fun(args: bosl.front_half.args): any
----@return any
-function bosl.front_half(s, y, planar, p) end
+---@param args? bosl.front_half.args|number|number[]|string
+---@return luacad.Shape
+function bosl.front_half(args) end
 
 ---Recursively flattens nested sublists into a single list of non-list values.
 ---
@@ -6006,29 +5564,22 @@ function bosl.gear_skew_angle(teeth1, teeth2, helical1, profile_shift1, profile_
 ---@return luacad.Shape
 function bosl.generic_airplane(s, anchor, spin, orient) end
 
----@class bosl.generic_bottle_cap.args
----@field [1] any `height`
----@field [2] any `wall`
----@field [3] any `thread_od`
----@field [4] any `pitch`
----@field [5] any `tolerance`
----@field [6] any `neck_od`
----@field [7] any `texture`
----@field [8] any `anchor`
----@field [9] any `spin`
----@field [10] any `orient`
----@field [11] any `fn`
----@field height? any Interior height of the cap
+---@class bosl.generic_bottle_cap.args: bosl.shape_args
+---@field [1] any `wall`
+---@field [2] any `texture`
 ---@field wall? any Wall thickness.  Default: 2
+---@field texture? any The surface texture of the cap.  Valid values are "none", "knurled", or "ribbed".  Default: "none"
+---@field height? any Interior height of the cap
+---@field thread_depth? any Depth of the threads
 ---@field thread_od? any Outer diameter of the threads
----@field pitch? any Thread pitch.  Default: 4
 ---@field tolerance? any Extra space to add to the outer diameter of threads and neck.  Applied to radius.  Default: 0.2
 ---@field neck_od? any Outer diameter of neck
----@field texture? any The surface texture of the cap.  Valid values are "none", "knurled", or "ribbed".  Default: "none"
+---@field flank_angle? any Angle of taper on threads.  Default: 15
+---@field pitch? any Thread pitch.  Default: 4
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
+---@field slop? any 
 
 ---Creates a generic cap for a bottle.
 ---
@@ -6041,44 +5592,24 @@ function bosl.generic_airplane(s, anchor, spin, orient) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/bottlecaps.scad#module-generic_bottle_cap)
----@param height? any Interior height of the cap
----@param wall? any Wall thickness.  Default: 2
----@param thread_od? any Outer diameter of the threads
----@param pitch? any Thread pitch.  Default: 4
----@param tolerance? any Extra space to add to the outer diameter of threads and neck.  Applied to radius.  Default: 0.2
----@param neck_od? any Outer diameter of neck
----@param texture? any The surface texture of the cap.  Valid values are "none", "knurled", or "ribbed".  Default: "none"
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.generic_bottle_cap.args): luacad.Shape
----@return luacad.Shape
-function bosl.generic_bottle_cap(height, wall, thread_od, pitch, tolerance, neck_od, texture, anchor, spin, orient, fn) end
+---@param args? bosl.generic_bottle_cap.args|number|number[]|string
+---@return luacad.Solid
+function bosl.generic_bottle_cap(args) end
 
----@class bosl.generic_bottle_neck.args
----@field [1] any `id`
----@field [2] any `height`
----@field [3] any `wall`
----@field [4] any `neck_d`
----@field [5] any `thread_od`
----@field [6] any `support_d`
----@field [7] any `pitch`
----@field [8] any `anchor`
----@field [9] any `spin`
----@field [10] any `orient`
----@field [11] any `fn`
----@field id? any Inner diameter of neck
----@field height? any Height of neck above support
+---@class bosl.generic_bottle_neck.args: bosl.shape_args
+---@field [1] any `wall`
 ---@field wall? any distance between ID and any wall that may be below the support
 ---@field neck_d? any Outer diameter of neck without threads
+---@field id? any Inner diameter of neck
 ---@field thread_od? any Outer diameter of thread
+---@field height? any Height of neck above support
 ---@field support_d? any Outer diameter of support ring.  Set to 0 for no support.
 ---@field pitch? any Thread pitch
+---@field round_supp? any True to round the lower edge of the support ring
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
+---@field slop? any 
 
 ---Creates a generic neck for a bottle.
 ---
@@ -6090,20 +5621,9 @@ function bosl.generic_bottle_cap(height, wall, thread_od, pitch, tolerance, neck
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/bottlecaps.scad#module-generic_bottle_neck)
----@param id? any Inner diameter of neck
----@param height? any Height of neck above support
----@param wall? any distance between ID and any wall that may be below the support
----@param neck_d? any Outer diameter of neck without threads
----@param thread_od? any Outer diameter of thread
----@param support_d? any Outer diameter of support ring.  Set to 0 for no support.
----@param pitch? any Thread pitch
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.generic_bottle_neck.args): luacad.Shape
----@return luacad.Shape
-function bosl.generic_bottle_neck(id, height, wall, neck_d, thread_od, support_d, pitch, anchor, spin, orient, fn) end
+---@param args? bosl.generic_bottle_neck.args|number|number[]|string
+---@return luacad.Solid
+function bosl.generic_bottle_neck(args) end
 
 ---@class bosl.generic_screw.args
 ---@field [1] any `screwsize`
@@ -6149,39 +5669,50 @@ function bosl.generic_bottle_neck(id, height, wall, neck_d, thread_od, support_d
 ---@return luacad.Shape
 function bosl.generic_screw(screwsize, screwlen, headsize, headlen, pitch, countersunk, details, anchor, spin, orient) end
 
----@class bosl.generic_threaded_nut.args
+---@class bosl.generic_threaded_nut.args: bosl.shape_args
 ---@field [1] any `nutwidth`
 ---@field [2] any `id`
 ---@field [3] any `h`
 ---@field [4] any `pitch`
----@field [5] any `left_handed`
----@field [6] any `starts`
----@field [7] any `bevel`
----@field [8] any `bevang`
----@field [9] any `ibevel`
----@field [10] any `thickness`
----@field [11] any `height`
----@field [12] any `shape`
----@field [13] any `profile`
----@field [14] any `anchor`
----@field [15] any `spin`
----@field [16] any `orient`
+---@field [5] any `profile`
 ---@field nutwidth? any outer dimension of nut from flat to flat.
 ---@field id? any inner diameter of threaded hole, measured from bottom of threads
 ---@field h? any height/thickness of nut.
 ---@field pitch? any Thread spacing.
+---@field profile? any Thread profile.
+---@field shape? any specifies shape of nut, either "hex" or "square".  Default: "hex"
 ---@field left_handed? any if true, create left-handed threads.  Default = false
 ---@field starts? any The number of lead starts.  Default = 1
 ---@field bevel? any if true, bevel the outside of the nut.  Default: true for hex nuts, false for square nuts
+---@field bevel1? any if true, bevel the outside of the nut bottom.
+---@field bevel2? any if true, bevel the outside of the nut top.
 ---@field bevang? any set the angle for the outside nut bevel.  Default: 30
 ---@field ibevel? any if true, bevel the inside (the hole).   Default: true
----@field thickness? any height/thickness of nut.
+---@field ibevel1? any if true bevel the inside, bottom end.
+---@field ibevel2? any if true bevel the inside, top end.
+---@field id1? any inner diameter at the bottom
+---@field id2? any inner diameter at the top
 ---@field height? any height/thickness of nut.
----@field shape? any specifies shape of nut, either "hex" or "square".  Default: "hex"
----@field profile? any Thread profile.
+---@field thickness? any height/thickness of nut.
+---@field length? any 
+---@field l? any 
+---@field blunt_start? any If true apply truncated blunt start threads at both ends.  Default: true
+---@field blunt_start1? any If true apply truncated blunt start threads bottom end.
+---@field blunt_start2? any If true apply truncated blunt start threads top end.
+---@field lead_in? any Specify linear length of the lead in section of the threading with blunt start threads
+---@field lead_in1? any Specify linear length of the lead in section of the threading at the bottom with blunt start threads
+---@field lead_in2? any Specify linear length of the lead in section of the threading at the top with blunt start threads
+---@field lead_in_ang? any Specify angular length in degrees of the lead in section of the threading with blunt start threads
+---@field lead_in_ang1? any Specify angular length in degrees of the lead in section of the threading at the bottom with blunt start threads
+---@field lead_in_ang2? any Specify angular length in degrees of the lead in section of the threading at the top with blunt start threads
+---@field end_len? any Specify the unthreaded length at the end after blunt start threads.  Default: 0
+---@field end_len1? any Specify unthreaded length at the bottom
+---@field end_len2? any Specify unthreaded length at the top
+---@field lead_in_shape? any Specify the shape of the thread lead in by giving a text string or function.  Default: "default"
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
+---@field slop? any 
 
 ---Creates a generic threaded nut.
 ---
@@ -6194,77 +5725,48 @@ function bosl.generic_screw(screwsize, screwlen, headsize, headlen, pitch, count
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/threading.scad#module-generic_threaded_nut)
----@param nutwidth? any outer dimension of nut from flat to flat.
----@param id? any inner diameter of threaded hole, measured from bottom of threads
----@param h? any height/thickness of nut.
----@param pitch? any Thread spacing.
----@param left_handed? any if true, create left-handed threads.  Default = false
----@param starts? any The number of lead starts.  Default = 1
----@param bevel? any if true, bevel the outside of the nut.  Default: true for hex nuts, false for square nuts
----@param bevang? any set the angle for the outside nut bevel.  Default: 30
----@param ibevel? any if true, bevel the inside (the hole).   Default: true
----@param thickness? any height/thickness of nut.
----@param height? any height/thickness of nut.
----@param shape? any specifies shape of nut, either "hex" or "square".  Default: "hex"
----@param profile? any Thread profile.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@overload fun(args: bosl.generic_threaded_nut.args): luacad.Shape
----@return luacad.Shape
-function bosl.generic_threaded_nut(nutwidth, id, h, pitch, left_handed, starts, bevel, bevang, ibevel, thickness, height, shape, profile, anchor, spin, orient) end
+---@param args? bosl.generic_threaded_nut.args|number|number[]|string
+---@return luacad.Solid
+function bosl.generic_threaded_nut(args) end
 
----@class bosl.generic_threaded_rod.args
+---@class bosl.generic_threaded_rod.args: bosl.shape_args
 ---@field [1] any `d`
 ---@field [2] any `l`
 ---@field [3] any `pitch`
----@field [4] any `left_handed`
----@field [5] any `bevel`
----@field [6] any `bevel1`
----@field [7] any `bevel2`
----@field [8] any `blunt_start`
----@field [9] any `blunt_start1`
----@field [10] any `blunt_start2`
----@field [11] any `lead_in`
----@field [12] any `lead_in1`
----@field [13] any `lead_in2`
----@field [14] any `lead_in_shape`
----@field [15] any `starts`
----@field [16] any `internal`
----@field [17] any `d1`
----@field [18] any `d2`
----@field [19] any `length`
----@field [20] any `h`
----@field [21] any `height`
----@field [22] any `profile`
----@field [23] any `anchor`
----@field [24] any `spin`
----@field [25] any `orient`
+---@field [4] any `profile`
 ---@field d? any Outer diameter of threaded rod.
 ---@field l? any Length of threaded rod.
 ---@field pitch? any Thread spacing.
+---@field profile? any A 2D path giving the shape of a thread
 ---@field left_handed? any If true, create left-handed threads.  Default: false
+---@field internal? any If true, make this a mask for making internal threads.  Default: false
 ---@field bevel? any set to true to bevel both ends, a number to specify a bevel size, false for no bevel, and "reverse" for an inverted bevel
 ---@field bevel1? any set bevel for bottom end.
 ---@field bevel2? any set bevel for top end.
+---@field starts? any The number of lead starts.  Default: 1
+---@field d1? any Bottom outside diameter of threads.
+---@field d2? any Top outside diameter of threads.
+---@field length? any Length of threaded rod.
+---@field h? any Length of threaded rod.
+---@field height? any Length of threaded rod.
 ---@field blunt_start? any If true apply truncated blunt start threads at both ends.  Default: true
 ---@field blunt_start1? any If true apply truncated blunt start threads bottom end.
 ---@field blunt_start2? any If true apply truncated blunt start threads top end.
 ---@field lead_in? any Specify linear length of the lead in section of the threading with blunt start threads
 ---@field lead_in1? any Specify linear length of the lead in section of the threading at the bottom with blunt start threads
 ---@field lead_in2? any Specify linear length of the lead in section of the threading at the top with blunt start threads
+---@field lead_in_ang? any Specify angular length in degrees of the lead in section of the threading with blunt start threads
+---@field lead_in_ang1? any Specify angular length in degrees of the lead in section of the threading at the bottom with blunt start threads
+---@field lead_in_ang2? any Specify angular length in degrees of the lead in section of the threading at the top with blunt start threads
+---@field end_len? any Specify the unthreaded length at the end after blunt start threads.  Default: 0
+---@field end_len1? any Specify unthreaded length at the bottom
+---@field end_len2? any Specify unthreaded length at the top
 ---@field lead_in_shape? any Specify the shape of the thread lead in by giving a text string or function.  Default: "default"
----@field starts? any The number of lead starts.  Default: 1
----@field internal? any If true, make this a mask for making internal threads.  Default: false
----@field d1? any Bottom outside diameter of threads.
----@field d2? any Top outside diameter of threads.
----@field length? any Length of threaded rod.
----@field h? any Length of threaded rod.
----@field height? any Length of threaded rod.
----@field profile? any A 2D path giving the shape of a thread
+---@field teardrop? any If true, adds a teardrop profile to the back (Y+) side of the threaded rod, for 3d printability of horizontal holes. If numeric, specifies the proportional extra distance of the teardrop flat top from the screw center, or set to "max" for a pointed teardrop (see above). Default: false
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
+---@field slop? any 
 
 ---Creates a generic threaded rod.
 ---
@@ -6302,34 +5804,9 @@ function bosl.generic_threaded_nut(nutwidth, id, h, pitch, left_handed, starts, 
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/threading.scad#module-generic_threaded_rod)
----@param d? any Outer diameter of threaded rod.
----@param l? any Length of threaded rod.
----@param pitch? any Thread spacing.
----@param left_handed? any If true, create left-handed threads.  Default: false
----@param bevel? any set to true to bevel both ends, a number to specify a bevel size, false for no bevel, and "reverse" for an inverted bevel
----@param bevel1? any set bevel for bottom end.
----@param bevel2? any set bevel for top end.
----@param blunt_start? any If true apply truncated blunt start threads at both ends.  Default: true
----@param blunt_start1? any If true apply truncated blunt start threads bottom end.
----@param blunt_start2? any If true apply truncated blunt start threads top end.
----@param lead_in? any Specify linear length of the lead in section of the threading with blunt start threads
----@param lead_in1? any Specify linear length of the lead in section of the threading at the bottom with blunt start threads
----@param lead_in2? any Specify linear length of the lead in section of the threading at the top with blunt start threads
----@param lead_in_shape? any Specify the shape of the thread lead in by giving a text string or function.  Default: "default"
----@param starts? any The number of lead starts.  Default: 1
----@param internal? any If true, make this a mask for making internal threads.  Default: false
----@param d1? any Bottom outside diameter of threads.
----@param d2? any Top outside diameter of threads.
----@param length? any Length of threaded rod.
----@param h? any Length of threaded rod.
----@param height? any Length of threaded rod.
----@param profile? any A 2D path giving the shape of a thread
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@overload fun(args: bosl.generic_threaded_rod.args): luacad.Shape
----@return luacad.Shape
-function bosl.generic_threaded_rod(d, l, pitch, left_handed, bevel, bevel1, bevel2, blunt_start, blunt_start1, blunt_start2, lead_in, lead_in1, lead_in2, lead_in_shape, starts, internal, d1, d2, length, h, height, profile, anchor, spin, orient) end
+---@param args? bosl.generic_threaded_rod.args|number|number[]|string
+---@return luacad.Solid
+function bosl.generic_threaded_rod(args) end
 
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/metric_screws.scad#function-get_metric_bolt_head_height)
 ---@param size? any 
@@ -6532,23 +6009,17 @@ function bosl.grid2d(spacing, n, size, stagger, inside, nonzero, p) end
 ---@return any
 function bosl.grid_copies(spacing, n, size, stagger, inside, nonzero, p) end
 
----@class bosl.half_joiner.args
+---@class bosl.half_joiner.args: bosl.shape_args
 ---@field [1] any `l`
 ---@field [2] any `w`
----@field [3] any `base`
----@field [4] any `ang`
----@field [5] any `anchor`
----@field [6] any `spin`
----@field [7] any `orient`
----@field [8] any `fn`
 ---@field l? any Length of the half_joiner.
 ---@field w? any Width of the half_joiner.
 ---@field base? any Length of the backing to the half_joiner.
 ---@field ang? any Overhang angle of the half_joiner.
+---@field screwsize? any If given, diameter of screwhole.
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
 
 ---Creates a half-joiner shape to mate with a {{half_joiner2()}} shape..
 ---
@@ -6561,35 +6032,21 @@ function bosl.grid_copies(spacing, n, size, stagger, inside, nonzero, p) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/joiners.scad#functionmodule-half_joiner)
----@param l? any Length of the half_joiner.
----@param w? any Width of the half_joiner.
----@param base? any Length of the backing to the half_joiner.
----@param ang? any Overhang angle of the half_joiner.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.half_joiner.args): any
----@return any
-function bosl.half_joiner(l, w, base, ang, anchor, spin, orient, fn) end
+---@param args? bosl.half_joiner.args|number|number[]|string
+---@return luacad.Solid
+function bosl.half_joiner(args) end
 
----@class bosl.half_joiner2.args
+---@class bosl.half_joiner2.args: bosl.shape_args
 ---@field [1] any `l`
 ---@field [2] any `w`
----@field [3] any `base`
----@field [4] any `ang`
----@field [5] any `anchor`
----@field [6] any `spin`
----@field [7] any `orient`
----@field [8] any `fn`
 ---@field l? any Length of the half_joiner.
 ---@field w? any Width of the half_joiner.
 ---@field base? any Length of the backing to the half_joiner.
 ---@field ang? any Overhang angle of the half_joiner.
+---@field screwsize? any Diameter of screwhole.
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
 
 ---Creates a half_joiner2 shape to mate with a {{half_joiner()}} shape..
 ---
@@ -6602,33 +6059,22 @@ function bosl.half_joiner(l, w, base, ang, anchor, spin, orient, fn) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/joiners.scad#functionmodule-half_joiner2)
----@param l? any Length of the half_joiner.
----@param w? any Width of the half_joiner.
----@param base? any Length of the backing to the half_joiner.
----@param ang? any Overhang angle of the half_joiner.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.half_joiner2.args): any
----@return any
-function bosl.half_joiner2(l, w, base, ang, anchor, spin, orient, fn) end
+---@param args? bosl.half_joiner2.args|number|number[]|string
+---@return luacad.Solid
+function bosl.half_joiner2(args) end
 
----@class bosl.half_joiner_clear.args
+---@class bosl.half_joiner_clear.args: bosl.shape_args
 ---@field [1] any `l`
 ---@field [2] any `w`
 ---@field [3] any `ang`
----@field [4] any `anchor`
----@field [5] any `spin`
----@field [6] any `orient`
----@field [7] any `fn`
 ---@field l? any Length of the joiner to clear space for.
 ---@field w? any Width of the joiner to clear space for.
 ---@field ang? any Overhang angle of the joiner.
+---@field clearance? any Extra width to clear.
+---@field overlap? any Extra depth to clear.
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
 
 ---Creates a mask to clear space for a {{half_joiner()}}.
 ---
@@ -6641,18 +6087,11 @@ function bosl.half_joiner2(l, w, base, ang, anchor, spin, orient, fn) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/joiners.scad#functionmodule-half_joiner_clear)
----@param l? any Length of the joiner to clear space for.
----@param w? any Width of the joiner to clear space for.
----@param ang? any Overhang angle of the joiner.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.half_joiner_clear.args): any
----@return any
-function bosl.half_joiner_clear(l, w, ang, anchor, spin, orient, fn) end
+---@param args? bosl.half_joiner_clear.args|number|number[]|string
+---@return luacad.Solid
+function bosl.half_joiner_clear(args) end
 
----@class bosl.half_of.args
+---@class bosl.half_of.args: bosl.shape_args
 ---@field [1] any `v`
 ---@field [2] any `cp`
 ---@field [3] any `s`
@@ -6681,14 +6120,9 @@ function bosl.half_joiner_clear(l, w, ang, anchor, spin, orient, fn) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/partitions.scad#functionmodule-half_of)
----@param v? any Normal of plane to slice at.  Keeps everything on the side the normal points to.  Default: [0,0,1] (UP)
----@param cp? any If given as a scalar, moves the cut plane along the normal by the given amount.  If given as a point, specifies a point on the cut plane.  Default: [0,0,0]
----@param s? any Mask size to use.  Use a number larger than twice your object's largest axis.  If you make this too large, OpenSCAD's preview rendering may display the wrong half.  (Module version)  Default: 100
----@param planar? any If true, perform a 2D operation.  When planar, a `v` of `UP` or `DOWN` becomes equivalent of `BACK` and `FWD` respectively.  (Module version).  Default: false.
----@param p? any path, region or VNF to slice.  (Function version)
----@overload fun(args: bosl.half_of.args): any
----@return any
-function bosl.half_of(v, cp, s, planar, p) end
+---@param args? bosl.half_of.args|number|number[]|string
+---@return luacad.Shape
+function bosl.half_of(args) end
 
 ---@class bosl.heightfield.args
 ---@field [1] any `data`
@@ -6763,19 +6197,16 @@ function bosl.heightfield(data, size, bottom, maxz, xrange, yrange, style, conve
 ---@return any
 function bosl.helix(l, h, turns, angle, r, r1, r2, d, d1, d2) end
 
----@class bosl.hex_drive_mask.args
----@field [1] any `size`
----@field [2] any `l`
----@field [3] any `length`
----@field [4] any `anchor`
----@field [5] any `spin`
----@field [6] any `orient`
+---@class bosl.hex_drive_mask.args: bosl.shape_args
 ---@field size? any 
----@field l? any 
 ---@field length? any 
+---@field l? any 
+---@field h? any 
+---@field height? any 
 ---@field anchor? any 
 ---@field spin? any 
 ---@field orient? any 
+---@field slop? any 
 
 ---Creates a mask for a hex drive recess.
 ---
@@ -6789,15 +6220,9 @@ function bosl.helix(l, h, turns, angle, r, r1, r2, d, d1, d2) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/screw_drive.scad#module-hex_drive_mask)
----@param size? any 
----@param l? any 
----@param length? any 
----@param anchor? any 
----@param spin? any 
----@param orient? any 
----@overload fun(args: bosl.hex_drive_mask.args): luacad.Shape
----@return luacad.Shape
-function bosl.hex_drive_mask(size, l, length, anchor, spin, orient) end
+---@param args? bosl.hex_drive_mask.args|number|number[]|string
+---@return luacad.Solid
+function bosl.hex_drive_mask(args) end
 
 ---@class bosl.hex_offset_ring.args
 ---@field [1] any `d`
@@ -6814,31 +6239,19 @@ function bosl.hex_offset_ring(d, lev) end
 ---@class bosl.hex_offsets.args
 ---@field [1] any `n`
 ---@field [2] any `d`
----@field [3] any `lev`
 ---@field n? any 
 ---@field d? any 
----@field lev? any 
 
 ---@param n? any 
 ---@param d? any 
----@param lev? any 
 ---@overload fun(args: bosl.hex_offsets.args): any
 ---@return any
-function bosl.hex_offsets(n, d, lev) end
+function bosl.hex_offsets(n, d) end
 
----@class bosl.hex_panel.args
+---@class bosl.hex_panel.args: bosl.shape_args
 ---@field [1] any `shape`
 ---@field [2] any `strut`
 ---@field [3] any `spacing`
----@field [4] any `frame`
----@field [5] any `bevel_frame`
----@field [6] any `h`
----@field [7] any `height`
----@field [8] any `l`
----@field [9] any `length`
----@field [10] any `anchor`
----@field [11] any `spin`
----@field [12] any `orient`
 ---@field shape? any 3D size vector or a 2D path
 ---@field strut? any thickness of hexagonal bracing
 ---@field spacing? any center-to-center spacing of hex cells in the honeycomb.
@@ -6848,9 +6261,12 @@ function bosl.hex_offsets(n, d, lev) end
 ---@field height? any thickness of the panel when shape is a path
 ---@field l? any thickness of the panel when shape is a path
 ---@field length? any thickness of the panel when shape is a path
+---@field bevel? any list of edges to bevel on rectangular case when shape is a size vector; allowed options are RIGHT, LEFT, BACK, or FRONT, or those directions with BOTTOM added.  Default: []
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER` for rectangular panels, `"zcenter"` for extrusions.
----@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
+---@field cp? any Centerpoint for determining "intersect" anchors or centering the shape.  Determintes the base of the anchor vector.  Can be "centroid", "mean", "box" or a 3D point.  Default: "centroid"
+---@field atype? any Select "hull", "intersect" anchor types.  Default: "hull"
+---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 
 ---Create a hexagon braced panel of any shape
 ---
@@ -6881,21 +6297,9 @@ function bosl.hex_offsets(n, d, lev) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/walls.scad#module-hex_panel)
----@param shape? any 3D size vector or a 2D path
----@param strut? any thickness of hexagonal bracing
----@param spacing? any center-to-center spacing of hex cells in the honeycomb.
----@param frame? any width of the frame around the honeycomb.  Default: same as strut
----@param bevel_frame? any width of the frame applied at bevels.  Default: same as frame
----@param h? any thickness of the panel when shape is a path
----@param height? any thickness of the panel when shape is a path
----@param l? any thickness of the panel when shape is a path
----@param length? any thickness of the panel when shape is a path
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER` for rectangular panels, `"zcenter"` for extrusions.
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@overload fun(args: bosl.hex_panel.args): luacad.Shape
----@return luacad.Shape
-function bosl.hex_panel(shape, strut, spacing, frame, bevel_frame, h, height, l, length, anchor, spin, orient) end
+---@param args? bosl.hex_panel.args|number|number[]|string
+---@return luacad.Solid
+function bosl.hex_panel(args) end
 
 ---@class bosl.hexagon.args: bosl.shape_args
 ---@field [1] any `r`
@@ -6973,23 +6377,40 @@ function bosl.hide(shapes, tags) end
 ---@return luacad.Shape
 function bosl.hide_this(shapes) end
 
----@class bosl.hirth.args
----@field [1] any `od`
----@field [2] any `id`
----@field [3] any `base`
----@field [4] any `n`
----@field [5] any `anchor`
----@field [6] any `spin`
----@field [7] any `orient`
----@field [8] any `fn`
----@field od? any outer radius or diameter
----@field id? any inner radius or diameter
----@field base? any add base of this height to the bottom.  Default: 1
+---@class bosl.hirth.args: bosl.shape_args
+---@field [1] any `n`
+---@field [2] any `ir`
+---@field [3] any `or`
+---@field [4] any `id`
+---@field [5] any `od`
+---@field [6] any `tooth_angle`
+---@field [7] any `cone_angle`
+---@field [8] any `chamfer`
+---@field [9] any `rounding`
+---@field [10] any `base`
+---@field [11] any `crop`
+---@field [12] any `skew`
+---@field [13] any `rot`
+---@field [14] any `orient`
+---@field [15] any `anchor`
+---@field [16] any `spin`
 ---@field n? any number of teeth
+---@field ir? any inner radius or diameter
+---@field ["or"]? any outer radius or diameter
+---@field id? any inner radius or diameter
+---@field od? any outer radius or diameter
+---@field tooth_angle? any nominal tooth angle.  Default: 60
+---@field cone_angle? any raise or lower the angle of the teeth in the radial direction.  Default: 0
+---@field chamfer? any chamfer teeth by this fraction at tips and half this fraction at valleys.  Default: 0
+---@field rounding? any round the teeth by this fraction at the tips, and half this fraction at valleys.  Default: 0
+---@field base? any add base of this height to the bottom.  Default: 1
+---@field crop? any crop to a cylindrical shape.  Default: false
+---@field skew? any skew the tooth shape.  Default: 0
+---@field rot? any if true rotate so the part will mate (via attachment) with another identical part.  Default: false
+---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
+---@field slop? any 
 
 ---Creates a Hirth face spline that locks together two cylinders.
 ---
@@ -7042,17 +6463,9 @@ function bosl.hide_this(shapes) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/joiners.scad#module-hirth)
----@param od? any outer radius or diameter
----@param id? any inner radius or diameter
----@param base? any add base of this height to the bottom.  Default: 1
----@param n? any number of teeth
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.hirth.args): luacad.Shape
----@return luacad.Shape
-function bosl.hirth(od, id, base, n, anchor, spin, orient, fn) end
+---@param args? bosl.hirth.args|number|number[]|string
+---@return luacad.Solid
+function bosl.hirth(args) end
 
 ---Make a new matrix by stacking matrices horizontally.
 ---
@@ -7948,23 +7361,19 @@ function bosl.jittered_poly(args) end
 ---@return any
 function bosl.join_prism(polygon, base, base_r, base_d, base_T, scale, prism_end_T, short, length, l, height, h, aux, aux_T, aux_r, aux_d, overlap, base_overlap, aux_overlap, n, base_n, end_n, aux_n, fillet, base_fillet, aux_fillet, end_round, k, base_k, aux_k, end_k, start, end_, uniform, base_uniform, aux_uniform, debug) end
 
----@class bosl.joiner.args
+---@class bosl.joiner.args: bosl.shape_args
 ---@field [1] any `l`
 ---@field [2] any `w`
 ---@field [3] any `base`
 ---@field [4] any `ang`
----@field [5] any `anchor`
----@field [6] any `spin`
----@field [7] any `orient`
----@field [8] any `fn`
 ---@field l? any Length of the joiner.
 ---@field w? any Width of the joiner.
 ---@field base? any Length of the backing to the joiner.
 ---@field ang? any Overhang angle of the joiner.
+---@field screwsize? any If given, diameter of screwhole.
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
 
 ---Creates a joiner shape that can mate with another rotated joiner shape.
 ---
@@ -7976,33 +7385,22 @@ function bosl.join_prism(polygon, base, base_r, base_d, base_T, scale, prism_end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/joiners.scad#module-joiner)
----@param l? any Length of the joiner.
----@param w? any Width of the joiner.
----@param base? any Length of the backing to the joiner.
----@param ang? any Overhang angle of the joiner.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.joiner.args): luacad.Shape
----@return luacad.Shape
-function bosl.joiner(l, w, base, ang, anchor, spin, orient, fn) end
+---@param args? bosl.joiner.args|number|number[]|string
+---@return luacad.Solid
+function bosl.joiner(args) end
 
----@class bosl.joiner_clear.args
+---@class bosl.joiner_clear.args: bosl.shape_args
 ---@field [1] any `l`
 ---@field [2] any `w`
 ---@field [3] any `ang`
----@field [4] any `anchor`
----@field [5] any `spin`
----@field [6] any `orient`
----@field [7] any `fn`
 ---@field l? any Length of the joiner to clear space for.
 ---@field w? any Width of the joiner to clear space for.
 ---@field ang? any Overhang angle of the joiner.
+---@field clearance? any Extra width to clear.
+---@field overlap? any Extra depth to clear.
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
 
 ---Creates a mask to clear space for a {{joiner()}} shape.
 ---
@@ -8014,16 +7412,9 @@ function bosl.joiner(l, w, base, ang, anchor, spin, orient, fn) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/joiners.scad#module-joiner_clear)
----@param l? any Length of the joiner to clear space for.
----@param w? any Width of the joiner to clear space for.
----@param ang? any Overhang angle of the joiner.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.joiner_clear.args): luacad.Shape
----@return luacad.Shape
-function bosl.joiner_clear(l, w, ang, anchor, spin, orient, fn) end
+---@param args? bosl.joiner_clear.args|number|number[]|string
+---@return luacad.Solid
+function bosl.joiner_clear(args) end
 
 ---@class bosl.keyhole.args: bosl.shape_args
 ---@field [1] any `l`
@@ -8051,25 +7442,36 @@ function bosl.joiner_clear(l, w, ang, anchor, spin, orient, fn) end
 ---@return luacad.Sketch
 function bosl.keyhole(args) end
 
----@class bosl.knuckle_hinge.args
+---@class bosl.knuckle_hinge.args: bosl.shape_args
 ---@field [1] any `length`
 ---@field [2] any `segs`
 ---@field [3] any `offset`
 ---@field [4] any `inner`
----@field [5] any `arm_height`
----@field [6] any `anchor`
----@field [7] any `spin`
----@field [8] any `orient`
----@field [9] any `fn`
 ---@field length? any total length of the entire hinge
 ---@field segs? any number of hinge segments
 ---@field offset? any horizontal offset of the hinge pin center from the mount point
 ---@field inner? any set to true for the "inner" hinge.  Default: false
 ---@field arm_height? any vertical height of the arm that holds the hinge barrel.  Default: 0
+---@field arm_angle? any angle of the arm down from the vertical.  Default: 45
+---@field gap? any gap between hinge segments.  Default: 0.2
+---@field seg_ratio? any 
+---@field knuckle_diam? any diameter of hinge barrel.  Default: 4
+---@field pin_diam? any diameter of hinge pin hole as a number of screw specification.  Default: 1.75
+---@field fill? any if true fill in space between arm and mount surface.  Default: true
+---@field clear_top? any if true remove any excess arm geometry that appears above the top of the mount surface.  Default: false
+---@field round_bot? any rounding amount to add where bottom of hinge arm joins the mount surface.  Default: 0
+---@field round_top? any rounding amount to add where top of hinge arm joins the mount surface.  Generally only useful when fill=false.  Default: 0
+---@field pin_fn? any $fn value to use for the pin.
+---@field clearance? any raises pin hole to create clearance at the edge of the mounted surface.  Default: 0.15
+---@field teardrop? any Set to true or UP/DOWN/FWD/BACK to specify teardrop shape for the pin hole.  Default: false
+---@field tap_depth? any Don't make the tapped part of the screw hole larger than this.
+---@field screw_head? any screw head to use for countersink
+---@field screw_tolerance? any screw hole tolerance.  Default: "close"
+---@field knuckle_clearance? any 
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `BOTTOM`
----@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
+---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
+---@field slop? any 
 
 ---Creates a knuckle-hinge shape.
 ---
@@ -8100,18 +7502,9 @@ function bosl.keyhole(args) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/hinges.scad#module-knuckle_hinge)
----@param length? any total length of the entire hinge
----@param segs? any number of hinge segments
----@param offset? any horizontal offset of the hinge pin center from the mount point
----@param inner? any set to true for the "inner" hinge.  Default: false
----@param arm_height? any vertical height of the arm that holds the hinge barrel.  Default: 0
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `BOTTOM`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.knuckle_hinge.args): luacad.Shape
----@return luacad.Shape
-function bosl.knuckle_hinge(length, segs, offset, inner, arm_height, anchor, spin, orient, fn) end
+---@param args? bosl.knuckle_hinge.args|number|number[]|string
+---@return luacad.Solid
+function bosl.knuckle_hinge(args) end
 
 ---Returns the last item of a list.
 ---
@@ -8171,7 +7564,7 @@ function bosl.lcm(a, b) end
 ---@return any
 function bosl.left(x, p) end
 
----@class bosl.left_half.args
+---@class bosl.left_half.args: bosl.shape_args
 ---@field [1] any `s`
 ---@field [2] any `x`
 ---@field [3] any `planar`
@@ -8196,13 +7589,9 @@ function bosl.left(x, p) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/partitions.scad#functionmodule-left_half)
----@param s? any Mask size to use.  Use a number larger than twice your object's largest axis.  If you make this too large, OpenSCAD's preview rendering may display the wrong half.  (Module version)  Default: 100
----@param x? any The X coordinate of the cut-plane.  Default: 0
----@param planar? any If true, perform a 2D operation.  (Module version)  Default: false.
----@param p? any VNF, region or path to slice (function version)
----@overload fun(args: bosl.left_half.args): any
----@return any
-function bosl.left_half(s, x, planar, p) end
+---@param args? bosl.left_half.args|number|number[]|string
+---@return luacad.Shape
+function bosl.left_half(args) end
 
 ---Linearly interpolates between two values.
 ---
@@ -8438,15 +7827,11 @@ function bosl.line_normal(p1, p2) end
 ---@return any
 function bosl.line_of(spacing, n, l, p1, p2, p) end
 
----@class bosl.linear_bearing.args
+---@class bosl.linear_bearing.args: bosl.shape_args
 ---@field [1] any `l`
 ---@field [2] any `od`
 ---@field [3] any `id`
 ---@field [4] any `length`
----@field [5] any `anchor`
----@field [6] any `spin`
----@field [7] any `orient`
----@field [8] any `fn`
 ---@field l? any The length of the linear bearing cartridge.
 ---@field od? any The outer diameter of the linear bearing cartridge.
 ---@field id? any The inner diameter of the linear bearing cartridge.
@@ -8454,7 +7839,7 @@ function bosl.line_of(spacing, n, l, p1, p2, p) end
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
+---@field slop? any 
 
 ---Creates a generic linear bearing cartridge.
 ---
@@ -8466,37 +7851,29 @@ function bosl.line_of(spacing, n, l, p1, p2, p) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/linear_bearings.scad#module-linear_bearing)
----@param l? any The length of the linear bearing cartridge.
----@param od? any The outer diameter of the linear bearing cartridge.
----@param id? any The inner diameter of the linear bearing cartridge.
----@param length? any The length of the linear bearing cartridge.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.linear_bearing.args): luacad.Shape
----@return luacad.Shape
-function bosl.linear_bearing(l, od, id, length, anchor, spin, orient, fn) end
+---@param args? bosl.linear_bearing.args|number|number[]|string
+---@return luacad.Solid
+function bosl.linear_bearing(args) end
 
----@class bosl.linear_bearing_housing.args
----@field [1] any `l`
----@field [2] any `d`
----@field [3] any `wall`
----@field [4] any `tab`
----@field [5] any `tabwall`
----@field [6] any `anchor`
----@field [7] any `spin`
----@field [8] any `orient`
----@field [9] any `fn`
----@field l? any Length of linear bearing. (Default: 24)
+---@class bosl.linear_bearing_housing.args: bosl.shape_args
+---@field [1] any `d`
+---@field [2] any `l`
+---@field [3] any `tab`
+---@field [4] any `gap`
+---@field [5] any `wall`
+---@field [6] any `tabwall`
+---@field [7] any `screwsize`
 ---@field d? any Diameter of linear bearing. (Default: 15)
----@field wall? any Wall thickness of clamp housing. (Default: 3)
+---@field l? any Length of linear bearing. (Default: 24)
 ---@field tab? any Clamp tab height. (Default: 8)
+---@field gap? any Gap in clamp. (Default: 5)
+---@field wall? any Wall thickness of clamp housing. (Default: 3)
 ---@field tabwall? any Clamp Tab thickness. (Default: 5)
+---@field screwsize? any Size of screw to use to tighten clamp. (Default: 3)
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
+---@field slop? any 
 
 ---Creates a generic linear bearing mount clamp.
 ---
@@ -8508,18 +7885,9 @@ function bosl.linear_bearing(l, od, id, length, anchor, spin, orient, fn) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/linear_bearings.scad#module-linear_bearing_housing)
----@param l? any Length of linear bearing. (Default: 24)
----@param d? any Diameter of linear bearing. (Default: 15)
----@param wall? any Wall thickness of clamp housing. (Default: 3)
----@param tab? any Clamp tab height. (Default: 8)
----@param tabwall? any Clamp Tab thickness. (Default: 5)
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.linear_bearing_housing.args): luacad.Shape
----@return luacad.Shape
-function bosl.linear_bearing_housing(l, d, wall, tab, tabwall, anchor, spin, orient, fn) end
+---@param args? bosl.linear_bearing_housing.args|number|number[]|string
+---@return luacad.Solid
+function bosl.linear_bearing_housing(args) end
 
 ---Solve Ax=b or, for overdetermined case, solve the least square problem.
 ---
@@ -8855,16 +8223,9 @@ function bosl.list_tail(list, from) end
 ---@return any
 function bosl.list_to_matrix(v, cnt, dflt) end
 
----@class bosl.living_hinge_mask.args
+---@class bosl.living_hinge_mask.args: bosl.shape_args
 ---@field [1] any `l`
 ---@field [2] any `thick`
----@field [3] any `layerheight`
----@field [4] any `foldangle`
----@field [5] any `hingegap`
----@field [6] any `anchor`
----@field [7] any `spin`
----@field [8] any `orient`
----@field [9] any `fn`
 ---@field l? any Length of the hinge in mm.
 ---@field thick? any Thickness in mm of the material to make the hinge in.
 ---@field layerheight? any The expected printing layer height in mm.
@@ -8873,7 +8234,6 @@ function bosl.list_to_matrix(v, cnt, dflt) end
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
 
 ---Creates a mask to make a folding "living" hinge.
 ---
@@ -8887,24 +8247,12 @@ function bosl.list_to_matrix(v, cnt, dflt) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/hinges.scad#module-living_hinge_mask)
----@param l? any Length of the hinge in mm.
----@param thick? any Thickness in mm of the material to make the hinge in.
----@param layerheight? any The expected printing layer height in mm.
----@param foldangle? any The interior angle in degrees of the joint to be created with the hinge.  Default: 90
----@param hingegap? any Size in mm of the gap at the bottom of the hinge, to make room for folding.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.living_hinge_mask.args): luacad.Shape
----@return luacad.Shape
-function bosl.living_hinge_mask(l, thick, layerheight, foldangle, hingegap, anchor, spin, orient, fn) end
+---@param args? bosl.living_hinge_mask.args|number|number[]|string
+---@return luacad.Solid
+function bosl.living_hinge_mask(args) end
 
----@class bosl.lmXuu_bearing.args
+---@class bosl.lmXuu_bearing.args: bosl.shape_args
 ---@field [1] any `size`
----@field [2] any `anchor`
----@field [3] any `spin`
----@field [4] any `orient`
 ---@field size? any Standard lmXuu inner size.
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
@@ -8920,24 +8268,17 @@ function bosl.living_hinge_mask(l, thick, layerheight, foldangle, hingegap, anch
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/linear_bearings.scad#module-lmxuu_bearing)
----@param size? any Standard lmXuu inner size.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@overload fun(args: bosl.lmXuu_bearing.args): luacad.Shape
----@return luacad.Shape
-function bosl.lmXuu_bearing(size, anchor, spin, orient) end
+---@param args? bosl.lmXuu_bearing.args|number|number[]|string
+---@return luacad.Solid
+function bosl.lmXuu_bearing(args) end
 
----@class bosl.lmXuu_housing.args
+---@class bosl.lmXuu_housing.args: bosl.shape_args
 ---@field [1] any `size`
 ---@field [2] any `tab`
 ---@field [3] any `gap`
 ---@field [4] any `wall`
 ---@field [5] any `tabwall`
 ---@field [6] any `screwsize`
----@field [7] any `anchor`
----@field [8] any `spin`
----@field [9] any `orient`
 ---@field size? any Standard lmXuu inner size.
 ---@field tab? any Clamp tab height.  Default: 7
 ---@field gap? any Gap in clamp.  Default: 5
@@ -8947,6 +8288,7 @@ function bosl.lmXuu_bearing(size, anchor, spin, orient) end
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
+---@field slop? any 
 
 ---Creates a standardized LM*UU linear bearing mount clamp.
 ---
@@ -8958,18 +8300,9 @@ function bosl.lmXuu_bearing(size, anchor, spin, orient) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/linear_bearings.scad#module-lmxuu_housing)
----@param size? any Standard lmXuu inner size.
----@param tab? any Clamp tab height.  Default: 7
----@param gap? any Gap in clamp.  Default: 5
----@param wall? any Wall thickness of clamp housing.  Default: 3
----@param tabwall? any Clamp Tab thickness.  Default: 5
----@param screwsize? any Size of screw to use to tighten clamp.  Default: 3
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@overload fun(args: bosl.lmXuu_housing.args): luacad.Shape
----@return luacad.Shape
-function bosl.lmXuu_housing(size, tab, gap, wall, tabwall, screwsize, anchor, spin, orient) end
+---@param args? bosl.lmXuu_housing.args|number|number[]|string
+---@return luacad.Solid
+function bosl.lmXuu_housing(args) end
 
 ---Returns the sizes of a standard LM*UU linear bearing cartridge.
 ---
@@ -9017,15 +8350,12 @@ function bosl.log2(x) end
 ---@return any
 function bosl.make_region(polys, nonzero, eps) end
 
----@class bosl.manfrotto_rc2_plate.args
----@field [1] any `anchor`
----@field [2] any `spin`
----@field [3] any `orient`
----@field [4] any `fn`
+---@class bosl.manfrotto_rc2_plate.args: bosl.shape_args
+---@field [1] any `chamfer`
+---@field chamfer? any "none" for no chamfer, "all" for full chamfering, and "bot" or "bottom" for bottom chamfering.  Default: "all".
 ---@field anchor? any 
----@field spin? any 
 ---@field orient? any 
----@field fn? any 
+---@field spin? any 
 
 ---Creates a Manfrotto RC2 tripod quick release mount plate.
 ---
@@ -9040,27 +8370,16 @@ function bosl.make_region(polys, nonzero, eps) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/tripod_mounts.scad#module-manfrotto_rc2_plate)
----@param anchor? any 
----@param spin? any 
----@param orient? any 
----@param fn? any 
----@overload fun(args: bosl.manfrotto_rc2_plate.args): luacad.Shape
----@return luacad.Shape
-function bosl.manfrotto_rc2_plate(anchor, spin, orient, fn) end
+---@param args? bosl.manfrotto_rc2_plate.args|number|number[]|string
+---@return luacad.Solid
+function bosl.manfrotto_rc2_plate(args) end
 
----@class bosl.mask2d_chamfer.args
+---@class bosl.mask2d_chamfer.args: bosl.shape_args
 ---@field [1] any `edge`
 ---@field [2] any `angle`
 ---@field [3] any `inset`
 ---@field [4] any `excess`
 ---@field [5] any `mask_angle`
----@field [6] any `flat_top`
----@field [7] any `x`
----@field [8] any `y`
----@field [9] any `h`
----@field [10] any `w`
----@field [11] any `height`
----@field [12] any `width`
 ---@field edge? any The length of the edge of the chamfer.
 ---@field angle? any The angle of the chamfer edge, away from vertical.  Default: mask_angle/2.
 ---@field inset? any Optional amount to inset perpendicular to each edge.  Scalar or 2-vector.  Default: 0
@@ -9073,6 +8392,8 @@ function bosl.manfrotto_rc2_plate(anchor, spin, orient, fn) end
 ---@field w? any The width of the chamfer (excluding inset and excess).
 ---@field height? any The height of the chamfer (excluding inset and excess).
 ---@field width? any The width of the chamfer (excluding inset and excess).
+---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
+---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 
 ---Produces a 2D chamfer mask shape.
 ---
@@ -9095,33 +8416,15 @@ function bosl.manfrotto_rc2_plate(anchor, spin, orient, fn) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/masks2d.scad#functionmodule-mask2d_chamfer)
----@param edge? any The length of the edge of the chamfer.
----@param angle? any The angle of the chamfer edge, away from vertical.  Default: mask_angle/2.
----@param inset? any Optional amount to inset perpendicular to each edge.  Scalar or 2-vector.  Default: 0
----@param excess? any Extra amount of mask shape to creates on the X- and Y- sides of the shape.  Default: 0.01
----@param mask_angle? any Number of degrees in the corner angle to mask.  Default: 90
----@param flat_top? any If true, the top inset of the mask will be horizontal instead of angled by the mask_angle.  Default: true.
----@param x? any The width of the chamfer (joint distance in x direction)
----@param y? any The set-back (joint distance) in the non-x direction of the chamfer.
----@param h? any The height of the chamfer (excluding inset and excess).
----@param w? any The width of the chamfer (excluding inset and excess).
----@param height? any The height of the chamfer (excluding inset and excess).
----@param width? any The width of the chamfer (excluding inset and excess).
----@overload fun(args: bosl.mask2d_chamfer.args): any
----@return any
-function bosl.mask2d_chamfer(edge, angle, inset, excess, mask_angle, flat_top, x, y, h, w, height, width) end
+---@param args? bosl.mask2d_chamfer.args|number|number[]|string
+---@return luacad.Sketch
+function bosl.mask2d_chamfer(args) end
 
----@class bosl.mask2d_cove.args
+---@class bosl.mask2d_cove.args: bosl.shape_args
 ---@field [1] any `r`
 ---@field [2] any `inset`
 ---@field [3] any `mask_angle`
 ---@field [4] any `excess`
----@field [5] any `flat_top`
----@field [6] any `bulge`
----@field [7] any `d`
----@field [8] any `h`
----@field [9] any `height`
----@field [10] any `quarter_round`
 ---@field r? any Radius of the cove.
 ---@field inset? any Optional amount to inset in the perpendicular direction from the edges.  Scalar or 2-vector.  Default: 0
 ---@field mask_angle? any Number of degrees in the corner angle to mask.  Default: 90
@@ -9132,6 +8435,8 @@ function bosl.mask2d_chamfer(edge, angle, inset, excess, mask_angle, flat_top, x
 ---@field h? any Mask height, excluding inset and excess.  Given instead of r or d when you want a consistent mask height, no matter what the mask angle.
 ---@field height? any Mask height, excluding inset and excess.  Given instead of r or d when you want a consistent mask height, no matter what the mask angle.
 ---@field quarter_round? any If true, make cove independent of the mask_angle, defined based on a quarter circle, with angle-independent radius. The mask will have constant height.  Default: false.
+---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
+---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 
 ---Creates a 2D cove (quarter-round) mask shape.
 ---
@@ -9154,35 +8459,17 @@ function bosl.mask2d_chamfer(edge, angle, inset, excess, mask_angle, flat_top, x
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/masks2d.scad#functionmodule-mask2d_cove)
----@param r? any Radius of the cove.
----@param inset? any Optional amount to inset in the perpendicular direction from the edges.  Scalar or 2-vector.  Default: 0
----@param mask_angle? any Number of degrees in the corner angle to mask.  Default: 90
----@param excess? any Extra amount of mask shape to creates on the X and quasi-Y sides of the shape.  Default: 0.01
----@param flat_top? any If true, the top inset of the mask will be horizontal instead of angled by the mask_angle.  In the case of obtuse angles force the mask to have a flat section at its left side instead of a circular arc.  Default: true if quarter_round is set, false otherwise.
----@param bulge? any specify arc as the distance away from a straight line chamfer.  The arc will not meet the sides at a 90 deg angle.
----@param d? any Diameter of the cove.
----@param h? any Mask height, excluding inset and excess.  Given instead of r or d when you want a consistent mask height, no matter what the mask angle.
----@param height? any Mask height, excluding inset and excess.  Given instead of r or d when you want a consistent mask height, no matter what the mask angle.
----@param quarter_round? any If true, make cove independent of the mask_angle, defined based on a quarter circle, with angle-independent radius. The mask will have constant height.  Default: false.
----@overload fun(args: bosl.mask2d_cove.args): any
----@return any
-function bosl.mask2d_cove(r, inset, mask_angle, excess, flat_top, bulge, d, h, height, quarter_round) end
+---@param args? bosl.mask2d_cove.args|number|number[]|string
+---@return luacad.Sketch
+function bosl.mask2d_cove(args) end
 
----@class bosl.mask2d_dovetail.args
+---@class bosl.mask2d_dovetail.args: bosl.shape_args
 ---@field [1] any `edge`
 ---@field [2] any `angle`
 ---@field [3] any `shelf`
 ---@field [4] any `inset`
 ---@field [5] any `mask_angle`
 ---@field [6] any `excess`
----@field [7] any `flat_top`
----@field [8] any `w`
----@field [9] any `h`
----@field [10] any `width`
----@field [11] any `height`
----@field [12] any `slope`
----@field [13] any `x`
----@field [14] any `y`
 ---@field edge? any The length of the edge of the dovetail.
 ---@field angle? any The angle of the chamfer edge, away from vertical.
 ---@field shelf? any The extra height to add to the inside corner of the dovetail.  Default: 0
@@ -9195,6 +8482,8 @@ function bosl.mask2d_cove(r, inset, mask_angle, excess, flat_top, bulge, d, h, h
 ---@field width? any The width of the dovetail (excluding any inset)
 ---@field height? any The height of the dovetail (excluding any inset or shelf).
 ---@field slope? any 
+---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
+---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field x? any 
 ---@field y? any 
 
@@ -9215,29 +8504,17 @@ function bosl.mask2d_cove(r, inset, mask_angle, excess, flat_top, bulge, d, h, h
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/masks2d.scad#functionmodule-mask2d_dovetail)
----@param edge? any The length of the edge of the dovetail.
----@param angle? any The angle of the chamfer edge, away from vertical.
----@param shelf? any The extra height to add to the inside corner of the dovetail.  Default: 0
----@param inset? any Optional amount to inset in perpendicular direction from each edge.  Default: 0
----@param mask_angle? any Number of degrees in the corner angle to mask.  Default: 90
----@param excess? any Extra amount of mask shape to creates on the X and quasi-Y sides of the shape.  Default: 0.01
----@param flat_top? any If true, the top inset of the mask will be horizontal instead of angled by the mask_angle.  Default: true.
----@param w? any 
----@param h? any 
----@param width? any The width of the dovetail (excluding any inset)
----@param height? any The height of the dovetail (excluding any inset or shelf).
----@param slope? any 
----@param x? any 
----@param y? any 
----@overload fun(args: bosl.mask2d_dovetail.args): any
----@return any
-function bosl.mask2d_dovetail(edge, angle, shelf, inset, mask_angle, excess, flat_top, w, h, width, height, slope, x, y) end
+---@param args? bosl.mask2d_dovetail.args|number|number[]|string
+---@return luacad.Sketch
+function bosl.mask2d_dovetail(args) end
 
----@class bosl.mask2d_ogee.args
+---@class bosl.mask2d_ogee.args: bosl.shape_args
 ---@field [1] any `pattern`
 ---@field [2] any `excess`
 ---@field pattern? any A list of pattern pieces to describe the Ogee.
 ---@field excess? any Extra amount of mask shape to creates on the X- and Y- sides of the shape. Default: 0.01
+---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
+---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 
 ---Creates a 2D ogee mask shape.
 ---
@@ -9265,19 +8542,19 @@ function bosl.mask2d_dovetail(edge, angle, shelf, inset, mask_angle, excess, fla
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/masks2d.scad#functionmodule-mask2d_ogee)
----@param pattern? any A list of pattern pieces to describe the Ogee.
----@param excess? any Extra amount of mask shape to creates on the X- and Y- sides of the shape. Default: 0.01
----@overload fun(args: bosl.mask2d_ogee.args): any
----@return any
-function bosl.mask2d_ogee(pattern, excess) end
+---@param args? bosl.mask2d_ogee.args|number|number[]|string
+---@return luacad.Sketch
+function bosl.mask2d_ogee(args) end
 
----@class bosl.mask2d_rabbet.args
+---@class bosl.mask2d_rabbet.args: bosl.shape_args
 ---@field [1] any `size`
 ---@field [2] any `mask_angle`
 ---@field [3] any `excess`
 ---@field size? any The size of the rabbet, either as a scalar or an [X,Y] list.
 ---@field mask_angle? any Number of degrees in the corner angle to mask.  Default: 90
 ---@field excess? any Extra amount of mask shape to creates on the X and quasi-Y sides of the shape. Default: 0.01
+---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
+---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 
 ---Creates a rabbet mask shape.
 ---
@@ -9295,25 +8572,15 @@ function bosl.mask2d_ogee(pattern, excess) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/masks2d.scad#functionmodule-mask2d_rabbet)
----@param size? any The size of the rabbet, either as a scalar or an [X,Y] list.
----@param mask_angle? any Number of degrees in the corner angle to mask.  Default: 90
----@param excess? any Extra amount of mask shape to creates on the X and quasi-Y sides of the shape. Default: 0.01
----@overload fun(args: bosl.mask2d_rabbet.args): any
----@return any
-function bosl.mask2d_rabbet(size, mask_angle, excess) end
+---@param args? bosl.mask2d_rabbet.args|number|number[]|string
+---@return luacad.Sketch
+function bosl.mask2d_rabbet(args) end
 
----@class bosl.mask2d_roundover.args
+---@class bosl.mask2d_roundover.args: bosl.shape_args
 ---@field [1] any `r`
 ---@field [2] any `inset`
 ---@field [3] any `mask_angle`
 ---@field [4] any `excess`
----@field [5] any `flat_top`
----@field [6] any `d`
----@field [7] any `h`
----@field [8] any `height`
----@field [9] any `cut`
----@field [10] any `quarter_round`
----@field [11] any `joint`
 ---@field r? any Radius of the roundover.
 ---@field inset? any Optional bead inset size, perpendicular to the two edges.  Scalar or 2-vector.  Default: 0
 ---@field mask_angle? any Number of degrees in the corner angle to mask.  Default: 90
@@ -9325,6 +8592,8 @@ function bosl.mask2d_rabbet(size, mask_angle, excess) end
 ---@field cut? any Cut distance.  IE: How much of the corner to cut off.  See [Types of Roundovers](https://github.com/BelfrySCAD/BOSL2/wiki/rounding.scad#section-types-of-roundovers).
 ---@field quarter_round? any If true, make a roundover independent of the mask_angle, defined based on a quarter circle of the specified size.  Creates mask with angle-independent height.  Default: false.
 ---@field joint? any Joint distance.  IE: How far from the edge the roundover should start.  See [Types of Roundovers](https://github.com/BelfrySCAD/BOSL2/wiki/rounding.scad#section-types-of-roundovers).
+---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
+---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 
 ---Creates a circular mask shape for rounding edges or beading.
 ---
@@ -9350,71 +8619,61 @@ function bosl.mask2d_rabbet(size, mask_angle, excess) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/masks2d.scad#functionmodule-mask2d_roundover)
----@param r? any Radius of the roundover.
----@param inset? any Optional bead inset size, perpendicular to the two edges.  Scalar or 2-vector.  Default: 0
----@param mask_angle? any Number of degrees in the corner angle to mask.  Default: 90
----@param excess? any Extra amount of mask shape to creates on the X and quasi-Y sides of the shape.  Default: 0.01
----@param flat_top? any If true, the top inset of the mask will be horizontal instead of angled by the mask_angle.  Default: true if quarter_round is set, false otherwise.
----@param d? any Diameter of the roundover.
----@param h? any Mask height excluding inset and excess.  Give instead of r / d, cut or joint when you want a consistent mask height, no matter what the mask angle.
----@param height? any Mask height excluding inset and excess.  Give instead of r / d, cut or joint when you want a consistent mask height, no matter what the mask angle.
----@param cut? any Cut distance.  IE: How much of the corner to cut off.  See [Types of Roundovers](https://github.com/BelfrySCAD/BOSL2/wiki/rounding.scad#section-types-of-roundovers).
----@param quarter_round? any If true, make a roundover independent of the mask_angle, defined based on a quarter circle of the specified size.  Creates mask with angle-independent height.  Default: false.
----@param joint? any Joint distance.  IE: How far from the edge the roundover should start.  See [Types of Roundovers](https://github.com/BelfrySCAD/BOSL2/wiki/rounding.scad#section-types-of-roundovers).
----@overload fun(args: bosl.mask2d_roundover.args): any
----@return any
-function bosl.mask2d_roundover(r, inset, mask_angle, excess, flat_top, d, h, height, cut, quarter_round, joint) end
+---@param args? bosl.mask2d_roundover.args|number|number[]|string
+---@return luacad.Sketch
+function bosl.mask2d_roundover(args) end
 
----@class bosl.mask2d_smooth.args
+---@class bosl.mask2d_smooth.args: bosl.shape_args
 ---@field [1] any `r`
 ---@field [2] any `inset`
 ---@field [3] any `mask_angle`
 ---@field [4] any `excess`
----@field [5] any `d`
----@field [6] any `cut`
----@field [7] any `joint`
+---@field [5] any `flat_top`
+---@field [6] any `d`
+---@field [7] any `h`
+---@field [8] any `height`
+---@field [9] any `cut`
+---@field [10] any `quarter_round`
+---@field [11] any `joint`
+---@field [12] any `anchor`
+---@field [13] any `spin`
 ---@field r? any 
 ---@field inset? any 
 ---@field mask_angle? any 
 ---@field excess? any 
+---@field flat_top? any 
 ---@field d? any 
+---@field h? any 
+---@field height? any 
 ---@field cut? any 
+---@field quarter_round? any 
 ---@field joint? any 
+---@field anchor? any 
+---@field spin? any 
 
----@param r? any 
----@param inset? any 
----@param mask_angle? any 
----@param excess? any 
----@param d? any 
----@param cut? any 
----@param joint? any 
----@overload fun(args: bosl.mask2d_smooth.args): any
----@return any
-function bosl.mask2d_smooth(r, inset, mask_angle, excess, d, cut, joint) end
+---@param args? bosl.mask2d_smooth.args|number|number[]|string
+---@return luacad.Shape
+function bosl.mask2d_smooth(args) end
 
----@class bosl.mask2d_teardrop.args
+---@class bosl.mask2d_teardrop.args: bosl.shape_args
 ---@field [1] any `r`
 ---@field [2] any `angle`
----@field [3] any `inset`
----@field [4] any `mask_angle`
----@field [5] any `excess`
----@field [6] any `flat_top`
----@field [7] any `d`
----@field [8] any `h`
----@field [9] any `height`
----@field [10] any `cut`
----@field [11] any `joint`
+---@field [3] any `mask_angle`
+---@field [4] any `excess`
+---@field [5] any `inset`
 ---@field r? any Radius of the rounding.
 ---@field angle? any The angle from vertical of the flat section.  Must be between mask_angle-90 and 90 degrees.  Default: 45.
----@field inset? any Optional bead inset size perpendicular to edges.  Default: 0
 ---@field mask_angle? any Number of degrees in the corner angle to mask.  Default: 90
 ---@field excess? any Extra amount of mask shape to creates on the X- and Y- sides of the shape. Default: 0.01
+---@field inset? any Optional bead inset size perpendicular to edges.  Default: 0
 ---@field flat_top? any If true, the top inset of the mask will be horizontal instead of angled by the mask_angle.  Default: true.
+---@field height? any Mask height excluding inset and excess.  Given instead of r or d when you want a consistent mask height, no matter what the mask angle.
 ---@field d? any Diameter of the rounding.
 ---@field h? any Mask height excluding inset and excess.  Given instead of r or d when you want a consistent mask height, no matter what the mask angle.
----@field height? any Mask height excluding inset and excess.  Given instead of r or d when you want a consistent mask height, no matter what the mask angle.
 ---@field cut? any Cut distance.  IE: How much of the corner to cut off.  See [Types of Roundovers](https://github.com/BelfrySCAD/BOSL2/wiki/rounding.scad#section-types-of-roundovers).
 ---@field joint? any Joint distance.  IE: How far from the edge the roundover should start.  See [Types of Roundovers](https://github.com/BelfrySCAD/BOSL2/wiki/rounding.scad#section-types-of-roundovers).
+---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
+---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 
 ---Creates a 2D teardrop shape with specified max angle from vertical.
 ---
@@ -9433,20 +8692,9 @@ function bosl.mask2d_smooth(r, inset, mask_angle, excess, d, cut, joint) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/masks2d.scad#functionmodule-mask2d_teardrop)
----@param r? any Radius of the rounding.
----@param angle? any The angle from vertical of the flat section.  Must be between mask_angle-90 and 90 degrees.  Default: 45.
----@param inset? any Optional bead inset size perpendicular to edges.  Default: 0
----@param mask_angle? any Number of degrees in the corner angle to mask.  Default: 90
----@param excess? any Extra amount of mask shape to creates on the X- and Y- sides of the shape. Default: 0.01
----@param flat_top? any If true, the top inset of the mask will be horizontal instead of angled by the mask_angle.  Default: true.
----@param d? any Diameter of the rounding.
----@param h? any Mask height excluding inset and excess.  Given instead of r or d when you want a consistent mask height, no matter what the mask angle.
----@param height? any Mask height excluding inset and excess.  Given instead of r or d when you want a consistent mask height, no matter what the mask angle.
----@param cut? any Cut distance.  IE: How much of the corner to cut off.  See [Types of Roundovers](https://github.com/BelfrySCAD/BOSL2/wiki/rounding.scad#section-types-of-roundovers).
----@param joint? any Joint distance.  IE: How far from the edge the roundover should start.  See [Types of Roundovers](https://github.com/BelfrySCAD/BOSL2/wiki/rounding.scad#section-types-of-roundovers).
----@overload fun(args: bosl.mask2d_teardrop.args): any
----@return any
-function bosl.mask2d_teardrop(r, angle, inset, mask_angle, excess, flat_top, d, h, height, cut, joint) end
+---@param args? bosl.mask2d_teardrop.args|number|number[]|string
+---@return luacad.Sketch
+function bosl.mask2d_teardrop(args) end
 
 ---General matrix inverse.
 ---
@@ -10131,14 +9379,7 @@ function bosl.mirror_copy(v, offset, cp, p) end
 ---@return any
 function bosl.modang(x) end
 
----@class bosl.modular_hose.args
----@field [1] any `size`
----@field [2] any `type`
----@field [3] any `clearance`
----@field [4] any `waist_len`
----@field [5] any `anchor`
----@field [6] any `spin`
----@field [7] any `orient`
+---@class bosl.modular_hose.args: bosl.shape_args
 ---@field size? any 
 ---@field type? any 
 ---@field clearance? any 
@@ -10167,16 +9408,9 @@ function bosl.modang(x) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/modular_hose.scad#module-modular_hose)
----@param size? any 
----@param type? any 
----@param clearance? any 
----@param waist_len? any 
----@param anchor? any 
----@param spin? any 
----@param orient? any 
----@overload fun(args: bosl.modular_hose.args): luacad.Shape
----@return luacad.Shape
-function bosl.modular_hose(size, type, clearance, waist_len, anchor, spin, orient) end
+---@param args? bosl.modular_hose.args|number|number[]|string
+---@return luacad.Solid
+function bosl.modular_hose(args) end
 
 ---Returns the waist radius of the given modular hose size.
 ---
@@ -10311,23 +9545,17 @@ function bosl.multmatrix(m, p) end
 ---@return any
 function bosl.named_anchor(name, pos, orient, spin, rot, flip, info) end
 
----@class bosl.narrowing_strut.args
----@field [1] any `l`
----@field [2] any `w`
+---@class bosl.narrowing_strut.args: bosl.shape_args
+---@field [1] any `w`
+---@field [2] any `l`
 ---@field [3] any `wall`
----@field [4] any `ang`
----@field [5] any `anchor`
----@field [6] any `spin`
----@field [7] any `orient`
----@field [8] any `fn`
----@field l? any Length of the strut.
 ---@field w? any Width (thickness) of the strut.
+---@field l? any Length of the strut.
 ---@field wall? any height of rectangular portion of the strut.
 ---@field ang? any angle that the trianglar side will converge at.
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
 
 ---Makes a strut like an extruded baseball home plate.
 ---
@@ -10342,1847 +9570,219 @@ function bosl.named_anchor(name, pos, orient, spin, rot, flip, info) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/walls.scad#module-narrowing_strut)
----@param l? any Length of the strut.
----@param w? any Width (thickness) of the strut.
----@param wall? any height of rectangular portion of the strut.
----@param ang? any angle that the trianglar side will converge at.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.narrowing_strut.args): luacad.Shape
+---@param args? bosl.narrowing_strut.args|number|number[]|string
+---@return luacad.Solid
+function bosl.narrowing_strut(args) end
+
+---@class bosl.nema11_mount_holes.args: bosl.shape_args
+---@field [1] any `depth`
+---@field [2] any `l`
+---@field [3] any `atype`
+---@field [4] any `anchor`
+---@field [5] any `spin`
+---@field [6] any `orient`
+---@field [7] any `slop`
+---@field depth? any 
+---@field l? any 
+---@field atype? any 
+---@field anchor? any 
+---@field spin? any 
+---@field orient? any 
+---@field slop? any 
+
+---@param args? bosl.nema11_mount_holes.args|number|number[]|string
 ---@return luacad.Shape
-function bosl.narrowing_strut(l, w, wall, ang, anchor, spin, orient, fn) end
+function bosl.nema11_mount_holes(args) end
 
----@class bosl.nema11_mount_holes.args
----@field [1] any `size`
----@field [2] any `h`
----@field [3] any `l`
----@field [4] any `w`
----@field [5] any `d`
----@field [6] any `od`
----@field [7] any `id`
----@field [8] any `length`
----@field [9] any `width`
----@field [10] any `height`
----@field [11] any `thickness`
----@field [12] any `thick`
----@field [13] any `wall`
----@field [14] any `strut`
----@field [15] any `base`
----@field [16] any `ang`
----@field [17] any `angle`
----@field [18] any `slide`
----@field [19] any `n`
----@field [20] any `r`
----@field [21] any `extents`
----@field [22] any `bracing`
----@field [23] any `clipthick`
----@field [24] any `shaft`
----@field [25] any `shaft_len`
----@field [26] any `depth`
----@field [27] any `trade_size`
----@field [28] any `tab`
----@field [29] any `tabwall`
----@field [30] any `max_bridge`
----@field [31] any `wirediam`
----@field [32] any `path`
----@field [33] any `cubes`
----@field [34] any `gaps`
----@field [35] any `segs`
----@field [36] any `offset`
----@field [37] any `inner`
----@field [38] any `arm_height`
----@field [39] any `layerheight`
----@field [40] any `foldangle`
----@field [41] any `hingegap`
----@field [42] any `neck_d`
----@field [43] any `thread_od`
----@field [44] any `support_d`
----@field [45] any `pitch`
----@field [46] any `tolerance`
----@field [47] any `neck_od`
----@field [48] any `texture`
----@field [49] any `support`
----@field [50] any `name`
----@field [51] any `nub_depth`
----@field [52] any `slot`
----@field [53] any `compression`
----@field [54] any `lev`
----@field [55] any `anchor`
----@field [56] any `spin`
----@field [57] any `orient`
----@field [58] any `fn`
----@field [59] any `cone`
----@field size? any 
+---@class bosl.nema11_stepper.args: bosl.shape_args
+---@field [1] any `h`
+---@field [2] any `shaft_len`
+---@field [3] any `details`
+---@field [4] any `atype`
+---@field [5] any `anchor`
+---@field [6] any `spin`
+---@field [7] any `orient`
+---@field [8] any `slop`
 ---@field h? any 
----@field l? any 
----@field w? any 
----@field d? any 
----@field od? any 
----@field id? any 
----@field length? any 
----@field width? any 
----@field height? any 
----@field thickness? any 
----@field thick? any 
----@field wall? any 
----@field strut? any 
----@field base? any 
----@field ang? any 
----@field angle? any 
----@field slide? any 
----@field n? any 
----@field r? any 
----@field extents? any 
----@field bracing? any 
----@field clipthick? any 
----@field shaft? any 
 ---@field shaft_len? any 
----@field depth? any 
----@field trade_size? any 
----@field tab? any 
----@field tabwall? any 
----@field max_bridge? any 
----@field wirediam? any 
----@field path? any 
----@field cubes? any 
----@field gaps? any 
----@field segs? any 
----@field offset? any 
----@field inner? any 
----@field arm_height? any 
----@field layerheight? any 
----@field foldangle? any 
----@field hingegap? any 
----@field neck_d? any 
----@field thread_od? any 
----@field support_d? any 
----@field pitch? any 
----@field tolerance? any 
----@field neck_od? any 
----@field texture? any 
----@field support? any 
----@field name? any 
----@field nub_depth? any 
----@field slot? any 
----@field compression? any 
----@field lev? any 
+---@field details? any 
+---@field atype? any 
 ---@field anchor? any 
 ---@field spin? any 
 ---@field orient? any 
----@field fn? any 
----@field cone? any 
+---@field slop? any 
 
----@param size? any 
----@param h? any 
----@param l? any 
----@param w? any 
----@param d? any 
----@param od? any 
----@param id? any 
----@param length? any 
----@param width? any 
----@param height? any 
----@param thickness? any 
----@param thick? any 
----@param wall? any 
----@param strut? any 
----@param base? any 
----@param ang? any 
----@param angle? any 
----@param slide? any 
----@param n? any 
----@param r? any 
----@param extents? any 
----@param bracing? any 
----@param clipthick? any 
----@param shaft? any 
----@param shaft_len? any 
----@param depth? any 
----@param trade_size? any 
----@param tab? any 
----@param tabwall? any 
----@param max_bridge? any 
----@param wirediam? any 
----@param path? any 
----@param cubes? any 
----@param gaps? any 
----@param segs? any 
----@param offset? any 
----@param inner? any 
----@param arm_height? any 
----@param layerheight? any 
----@param foldangle? any 
----@param hingegap? any 
----@param neck_d? any 
----@param thread_od? any 
----@param support_d? any 
----@param pitch? any 
----@param tolerance? any 
----@param neck_od? any 
----@param texture? any 
----@param support? any 
----@param name? any 
----@param nub_depth? any 
----@param slot? any 
----@param compression? any 
----@param lev? any 
----@param anchor? any 
----@param spin? any 
----@param orient? any 
----@param fn? any 
----@param cone? any 
----@overload fun(args: bosl.nema11_mount_holes.args): any
----@return any
-function bosl.nema11_mount_holes(size, h, l, w, d, od, id, length, width, height, thickness, thick, wall, strut, base, ang, angle, slide, n, r, extents, bracing, clipthick, shaft, shaft_len, depth, trade_size, tab, tabwall, max_bridge, wirediam, path, cubes, gaps, segs, offset, inner, arm_height, layerheight, foldangle, hingegap, neck_d, thread_od, support_d, pitch, tolerance, neck_od, texture, support, name, nub_depth, slot, compression, lev, anchor, spin, orient, fn, cone) end
+---@param args? bosl.nema11_stepper.args|number|number[]|string
+---@return luacad.Shape
+function bosl.nema11_stepper(args) end
 
----@class bosl.nema11_stepper.args
----@field [1] any `size`
----@field [2] any `h`
----@field [3] any `l`
----@field [4] any `w`
----@field [5] any `d`
----@field [6] any `od`
----@field [7] any `id`
----@field [8] any `length`
----@field [9] any `width`
----@field [10] any `height`
----@field [11] any `thickness`
----@field [12] any `thick`
----@field [13] any `wall`
----@field [14] any `strut`
----@field [15] any `base`
----@field [16] any `ang`
----@field [17] any `angle`
----@field [18] any `slide`
----@field [19] any `n`
----@field [20] any `r`
----@field [21] any `extents`
----@field [22] any `bracing`
----@field [23] any `clipthick`
----@field [24] any `shaft`
----@field [25] any `shaft_len`
----@field [26] any `depth`
----@field [27] any `trade_size`
----@field [28] any `tab`
----@field [29] any `tabwall`
----@field [30] any `max_bridge`
----@field [31] any `wirediam`
----@field [32] any `path`
----@field [33] any `cubes`
----@field [34] any `gaps`
----@field [35] any `segs`
----@field [36] any `offset`
----@field [37] any `inner`
----@field [38] any `arm_height`
----@field [39] any `layerheight`
----@field [40] any `foldangle`
----@field [41] any `hingegap`
----@field [42] any `neck_d`
----@field [43] any `thread_od`
----@field [44] any `support_d`
----@field [45] any `pitch`
----@field [46] any `tolerance`
----@field [47] any `neck_od`
----@field [48] any `texture`
----@field [49] any `support`
----@field [50] any `name`
----@field [51] any `nub_depth`
----@field [52] any `slot`
----@field [53] any `compression`
----@field [54] any `lev`
----@field [55] any `anchor`
----@field [56] any `spin`
----@field [57] any `orient`
----@field [58] any `fn`
----@field [59] any `cone`
----@field size? any 
----@field h? any 
----@field l? any 
----@field w? any 
----@field d? any 
----@field od? any 
----@field id? any 
----@field length? any 
----@field width? any 
----@field height? any 
----@field thickness? any 
----@field thick? any 
----@field wall? any 
----@field strut? any 
----@field base? any 
----@field ang? any 
----@field angle? any 
----@field slide? any 
----@field n? any 
----@field r? any 
----@field extents? any 
----@field bracing? any 
----@field clipthick? any 
----@field shaft? any 
----@field shaft_len? any 
+---@class bosl.nema14_mount_holes.args: bosl.shape_args
+---@field [1] any `depth`
+---@field [2] any `l`
+---@field [3] any `atype`
+---@field [4] any `anchor`
+---@field [5] any `spin`
+---@field [6] any `orient`
+---@field [7] any `slop`
 ---@field depth? any 
----@field trade_size? any 
----@field tab? any 
----@field tabwall? any 
----@field max_bridge? any 
----@field wirediam? any 
----@field path? any 
----@field cubes? any 
----@field gaps? any 
----@field segs? any 
----@field offset? any 
----@field inner? any 
----@field arm_height? any 
----@field layerheight? any 
----@field foldangle? any 
----@field hingegap? any 
----@field neck_d? any 
----@field thread_od? any 
----@field support_d? any 
----@field pitch? any 
----@field tolerance? any 
----@field neck_od? any 
----@field texture? any 
----@field support? any 
----@field name? any 
----@field nub_depth? any 
----@field slot? any 
----@field compression? any 
----@field lev? any 
+---@field l? any 
+---@field atype? any 
 ---@field anchor? any 
 ---@field spin? any 
 ---@field orient? any 
----@field fn? any 
----@field cone? any 
+---@field slop? any 
 
----@param size? any 
----@param h? any 
----@param l? any 
----@param w? any 
----@param d? any 
----@param od? any 
----@param id? any 
----@param length? any 
----@param width? any 
----@param height? any 
----@param thickness? any 
----@param thick? any 
----@param wall? any 
----@param strut? any 
----@param base? any 
----@param ang? any 
----@param angle? any 
----@param slide? any 
----@param n? any 
----@param r? any 
----@param extents? any 
----@param bracing? any 
----@param clipthick? any 
----@param shaft? any 
----@param shaft_len? any 
----@param depth? any 
----@param trade_size? any 
----@param tab? any 
----@param tabwall? any 
----@param max_bridge? any 
----@param wirediam? any 
----@param path? any 
----@param cubes? any 
----@param gaps? any 
----@param segs? any 
----@param offset? any 
----@param inner? any 
----@param arm_height? any 
----@param layerheight? any 
----@param foldangle? any 
----@param hingegap? any 
----@param neck_d? any 
----@param thread_od? any 
----@param support_d? any 
----@param pitch? any 
----@param tolerance? any 
----@param neck_od? any 
----@param texture? any 
----@param support? any 
----@param name? any 
----@param nub_depth? any 
----@param slot? any 
----@param compression? any 
----@param lev? any 
----@param anchor? any 
----@param spin? any 
----@param orient? any 
----@param fn? any 
----@param cone? any 
----@overload fun(args: bosl.nema11_stepper.args): any
----@return any
-function bosl.nema11_stepper(size, h, l, w, d, od, id, length, width, height, thickness, thick, wall, strut, base, ang, angle, slide, n, r, extents, bracing, clipthick, shaft, shaft_len, depth, trade_size, tab, tabwall, max_bridge, wirediam, path, cubes, gaps, segs, offset, inner, arm_height, layerheight, foldangle, hingegap, neck_d, thread_od, support_d, pitch, tolerance, neck_od, texture, support, name, nub_depth, slot, compression, lev, anchor, spin, orient, fn, cone) end
+---@param args? bosl.nema14_mount_holes.args|number|number[]|string
+---@return luacad.Shape
+function bosl.nema14_mount_holes(args) end
 
----@class bosl.nema14_mount_holes.args
----@field [1] any `size`
----@field [2] any `h`
----@field [3] any `l`
----@field [4] any `w`
----@field [5] any `d`
----@field [6] any `od`
----@field [7] any `id`
----@field [8] any `length`
----@field [9] any `width`
----@field [10] any `height`
----@field [11] any `thickness`
----@field [12] any `thick`
----@field [13] any `wall`
----@field [14] any `strut`
----@field [15] any `base`
----@field [16] any `ang`
----@field [17] any `angle`
----@field [18] any `slide`
----@field [19] any `n`
----@field [20] any `r`
----@field [21] any `extents`
----@field [22] any `bracing`
----@field [23] any `clipthick`
----@field [24] any `shaft`
----@field [25] any `shaft_len`
----@field [26] any `depth`
----@field [27] any `trade_size`
----@field [28] any `tab`
----@field [29] any `tabwall`
----@field [30] any `max_bridge`
----@field [31] any `wirediam`
----@field [32] any `path`
----@field [33] any `cubes`
----@field [34] any `gaps`
----@field [35] any `segs`
----@field [36] any `offset`
----@field [37] any `inner`
----@field [38] any `arm_height`
----@field [39] any `layerheight`
----@field [40] any `foldangle`
----@field [41] any `hingegap`
----@field [42] any `neck_d`
----@field [43] any `thread_od`
----@field [44] any `support_d`
----@field [45] any `pitch`
----@field [46] any `tolerance`
----@field [47] any `neck_od`
----@field [48] any `texture`
----@field [49] any `support`
----@field [50] any `name`
----@field [51] any `nub_depth`
----@field [52] any `slot`
----@field [53] any `compression`
----@field [54] any `lev`
----@field [55] any `anchor`
----@field [56] any `spin`
----@field [57] any `orient`
----@field [58] any `fn`
----@field [59] any `cone`
----@field size? any 
+---@class bosl.nema14_stepper.args: bosl.shape_args
+---@field [1] any `h`
+---@field [2] any `shaft_len`
+---@field [3] any `details`
+---@field [4] any `atype`
+---@field [5] any `anchor`
+---@field [6] any `spin`
+---@field [7] any `orient`
+---@field [8] any `slop`
 ---@field h? any 
----@field l? any 
----@field w? any 
----@field d? any 
----@field od? any 
----@field id? any 
----@field length? any 
----@field width? any 
----@field height? any 
----@field thickness? any 
----@field thick? any 
----@field wall? any 
----@field strut? any 
----@field base? any 
----@field ang? any 
----@field angle? any 
----@field slide? any 
----@field n? any 
----@field r? any 
----@field extents? any 
----@field bracing? any 
----@field clipthick? any 
----@field shaft? any 
 ---@field shaft_len? any 
----@field depth? any 
----@field trade_size? any 
----@field tab? any 
----@field tabwall? any 
----@field max_bridge? any 
----@field wirediam? any 
----@field path? any 
----@field cubes? any 
----@field gaps? any 
----@field segs? any 
----@field offset? any 
----@field inner? any 
----@field arm_height? any 
----@field layerheight? any 
----@field foldangle? any 
----@field hingegap? any 
----@field neck_d? any 
----@field thread_od? any 
----@field support_d? any 
----@field pitch? any 
----@field tolerance? any 
----@field neck_od? any 
----@field texture? any 
----@field support? any 
----@field name? any 
----@field nub_depth? any 
----@field slot? any 
----@field compression? any 
----@field lev? any 
+---@field details? any 
+---@field atype? any 
 ---@field anchor? any 
 ---@field spin? any 
 ---@field orient? any 
----@field fn? any 
----@field cone? any 
+---@field slop? any 
 
----@param size? any 
----@param h? any 
----@param l? any 
----@param w? any 
----@param d? any 
----@param od? any 
----@param id? any 
----@param length? any 
----@param width? any 
----@param height? any 
----@param thickness? any 
----@param thick? any 
----@param wall? any 
----@param strut? any 
----@param base? any 
----@param ang? any 
----@param angle? any 
----@param slide? any 
----@param n? any 
----@param r? any 
----@param extents? any 
----@param bracing? any 
----@param clipthick? any 
----@param shaft? any 
----@param shaft_len? any 
----@param depth? any 
----@param trade_size? any 
----@param tab? any 
----@param tabwall? any 
----@param max_bridge? any 
----@param wirediam? any 
----@param path? any 
----@param cubes? any 
----@param gaps? any 
----@param segs? any 
----@param offset? any 
----@param inner? any 
----@param arm_height? any 
----@param layerheight? any 
----@param foldangle? any 
----@param hingegap? any 
----@param neck_d? any 
----@param thread_od? any 
----@param support_d? any 
----@param pitch? any 
----@param tolerance? any 
----@param neck_od? any 
----@param texture? any 
----@param support? any 
----@param name? any 
----@param nub_depth? any 
----@param slot? any 
----@param compression? any 
----@param lev? any 
----@param anchor? any 
----@param spin? any 
----@param orient? any 
----@param fn? any 
----@param cone? any 
----@overload fun(args: bosl.nema14_mount_holes.args): any
----@return any
-function bosl.nema14_mount_holes(size, h, l, w, d, od, id, length, width, height, thickness, thick, wall, strut, base, ang, angle, slide, n, r, extents, bracing, clipthick, shaft, shaft_len, depth, trade_size, tab, tabwall, max_bridge, wirediam, path, cubes, gaps, segs, offset, inner, arm_height, layerheight, foldangle, hingegap, neck_d, thread_od, support_d, pitch, tolerance, neck_od, texture, support, name, nub_depth, slot, compression, lev, anchor, spin, orient, fn, cone) end
+---@param args? bosl.nema14_stepper.args|number|number[]|string
+---@return luacad.Shape
+function bosl.nema14_stepper(args) end
 
----@class bosl.nema14_stepper.args
----@field [1] any `size`
----@field [2] any `h`
----@field [3] any `l`
----@field [4] any `w`
----@field [5] any `d`
----@field [6] any `od`
----@field [7] any `id`
----@field [8] any `length`
----@field [9] any `width`
----@field [10] any `height`
----@field [11] any `thickness`
----@field [12] any `thick`
----@field [13] any `wall`
----@field [14] any `strut`
----@field [15] any `base`
----@field [16] any `ang`
----@field [17] any `angle`
----@field [18] any `slide`
----@field [19] any `n`
----@field [20] any `r`
----@field [21] any `extents`
----@field [22] any `bracing`
----@field [23] any `clipthick`
----@field [24] any `shaft`
----@field [25] any `shaft_len`
----@field [26] any `depth`
----@field [27] any `trade_size`
----@field [28] any `tab`
----@field [29] any `tabwall`
----@field [30] any `max_bridge`
----@field [31] any `wirediam`
----@field [32] any `path`
----@field [33] any `cubes`
----@field [34] any `gaps`
----@field [35] any `segs`
----@field [36] any `offset`
----@field [37] any `inner`
----@field [38] any `arm_height`
----@field [39] any `layerheight`
----@field [40] any `foldangle`
----@field [41] any `hingegap`
----@field [42] any `neck_d`
----@field [43] any `thread_od`
----@field [44] any `support_d`
----@field [45] any `pitch`
----@field [46] any `tolerance`
----@field [47] any `neck_od`
----@field [48] any `texture`
----@field [49] any `support`
----@field [50] any `name`
----@field [51] any `nub_depth`
----@field [52] any `slot`
----@field [53] any `compression`
----@field [54] any `lev`
----@field [55] any `anchor`
----@field [56] any `spin`
----@field [57] any `orient`
----@field [58] any `fn`
----@field [59] any `cone`
----@field size? any 
----@field h? any 
----@field l? any 
----@field w? any 
----@field d? any 
----@field od? any 
----@field id? any 
----@field length? any 
----@field width? any 
----@field height? any 
----@field thickness? any 
----@field thick? any 
----@field wall? any 
----@field strut? any 
----@field base? any 
----@field ang? any 
----@field angle? any 
----@field slide? any 
----@field n? any 
----@field r? any 
----@field extents? any 
----@field bracing? any 
----@field clipthick? any 
----@field shaft? any 
----@field shaft_len? any 
+---@class bosl.nema17_mount_holes.args: bosl.shape_args
+---@field [1] any `depth`
+---@field [2] any `l`
+---@field [3] any `atype`
+---@field [4] any `anchor`
+---@field [5] any `spin`
+---@field [6] any `orient`
+---@field [7] any `slop`
 ---@field depth? any 
----@field trade_size? any 
----@field tab? any 
----@field tabwall? any 
----@field max_bridge? any 
----@field wirediam? any 
----@field path? any 
----@field cubes? any 
----@field gaps? any 
----@field segs? any 
----@field offset? any 
----@field inner? any 
----@field arm_height? any 
----@field layerheight? any 
----@field foldangle? any 
----@field hingegap? any 
----@field neck_d? any 
----@field thread_od? any 
----@field support_d? any 
----@field pitch? any 
----@field tolerance? any 
----@field neck_od? any 
----@field texture? any 
----@field support? any 
----@field name? any 
----@field nub_depth? any 
----@field slot? any 
----@field compression? any 
----@field lev? any 
+---@field l? any 
+---@field atype? any 
 ---@field anchor? any 
 ---@field spin? any 
 ---@field orient? any 
----@field fn? any 
----@field cone? any 
+---@field slop? any 
 
----@param size? any 
----@param h? any 
----@param l? any 
----@param w? any 
----@param d? any 
----@param od? any 
----@param id? any 
----@param length? any 
----@param width? any 
----@param height? any 
----@param thickness? any 
----@param thick? any 
----@param wall? any 
----@param strut? any 
----@param base? any 
----@param ang? any 
----@param angle? any 
----@param slide? any 
----@param n? any 
----@param r? any 
----@param extents? any 
----@param bracing? any 
----@param clipthick? any 
----@param shaft? any 
----@param shaft_len? any 
----@param depth? any 
----@param trade_size? any 
----@param tab? any 
----@param tabwall? any 
----@param max_bridge? any 
----@param wirediam? any 
----@param path? any 
----@param cubes? any 
----@param gaps? any 
----@param segs? any 
----@param offset? any 
----@param inner? any 
----@param arm_height? any 
----@param layerheight? any 
----@param foldangle? any 
----@param hingegap? any 
----@param neck_d? any 
----@param thread_od? any 
----@param support_d? any 
----@param pitch? any 
----@param tolerance? any 
----@param neck_od? any 
----@param texture? any 
----@param support? any 
----@param name? any 
----@param nub_depth? any 
----@param slot? any 
----@param compression? any 
----@param lev? any 
----@param anchor? any 
----@param spin? any 
----@param orient? any 
----@param fn? any 
----@param cone? any 
----@overload fun(args: bosl.nema14_stepper.args): any
----@return any
-function bosl.nema14_stepper(size, h, l, w, d, od, id, length, width, height, thickness, thick, wall, strut, base, ang, angle, slide, n, r, extents, bracing, clipthick, shaft, shaft_len, depth, trade_size, tab, tabwall, max_bridge, wirediam, path, cubes, gaps, segs, offset, inner, arm_height, layerheight, foldangle, hingegap, neck_d, thread_od, support_d, pitch, tolerance, neck_od, texture, support, name, nub_depth, slot, compression, lev, anchor, spin, orient, fn, cone) end
+---@param args? bosl.nema17_mount_holes.args|number|number[]|string
+---@return luacad.Shape
+function bosl.nema17_mount_holes(args) end
 
----@class bosl.nema17_mount_holes.args
----@field [1] any `size`
----@field [2] any `h`
----@field [3] any `l`
----@field [4] any `w`
----@field [5] any `d`
----@field [6] any `od`
----@field [7] any `id`
----@field [8] any `length`
----@field [9] any `width`
----@field [10] any `height`
----@field [11] any `thickness`
----@field [12] any `thick`
----@field [13] any `wall`
----@field [14] any `strut`
----@field [15] any `base`
----@field [16] any `ang`
----@field [17] any `angle`
----@field [18] any `slide`
----@field [19] any `n`
----@field [20] any `r`
----@field [21] any `extents`
----@field [22] any `bracing`
----@field [23] any `clipthick`
----@field [24] any `shaft`
----@field [25] any `shaft_len`
----@field [26] any `depth`
----@field [27] any `trade_size`
----@field [28] any `tab`
----@field [29] any `tabwall`
----@field [30] any `max_bridge`
----@field [31] any `wirediam`
----@field [32] any `path`
----@field [33] any `cubes`
----@field [34] any `gaps`
----@field [35] any `segs`
----@field [36] any `offset`
----@field [37] any `inner`
----@field [38] any `arm_height`
----@field [39] any `layerheight`
----@field [40] any `foldangle`
----@field [41] any `hingegap`
----@field [42] any `neck_d`
----@field [43] any `thread_od`
----@field [44] any `support_d`
----@field [45] any `pitch`
----@field [46] any `tolerance`
----@field [47] any `neck_od`
----@field [48] any `texture`
----@field [49] any `support`
----@field [50] any `name`
----@field [51] any `nub_depth`
----@field [52] any `slot`
----@field [53] any `compression`
----@field [54] any `lev`
----@field [55] any `anchor`
----@field [56] any `spin`
----@field [57] any `orient`
----@field [58] any `fn`
----@field [59] any `cone`
----@field size? any 
+---@class bosl.nema17_stepper.args: bosl.shape_args
+---@field [1] any `h`
+---@field [2] any `shaft_len`
+---@field [3] any `details`
+---@field [4] any `atype`
+---@field [5] any `anchor`
+---@field [6] any `spin`
+---@field [7] any `orient`
+---@field [8] any `slop`
 ---@field h? any 
----@field l? any 
----@field w? any 
----@field d? any 
----@field od? any 
----@field id? any 
----@field length? any 
----@field width? any 
----@field height? any 
----@field thickness? any 
----@field thick? any 
----@field wall? any 
----@field strut? any 
----@field base? any 
----@field ang? any 
----@field angle? any 
----@field slide? any 
----@field n? any 
----@field r? any 
----@field extents? any 
----@field bracing? any 
----@field clipthick? any 
----@field shaft? any 
 ---@field shaft_len? any 
----@field depth? any 
----@field trade_size? any 
----@field tab? any 
----@field tabwall? any 
----@field max_bridge? any 
----@field wirediam? any 
----@field path? any 
----@field cubes? any 
----@field gaps? any 
----@field segs? any 
----@field offset? any 
----@field inner? any 
----@field arm_height? any 
----@field layerheight? any 
----@field foldangle? any 
----@field hingegap? any 
----@field neck_d? any 
----@field thread_od? any 
----@field support_d? any 
----@field pitch? any 
----@field tolerance? any 
----@field neck_od? any 
----@field texture? any 
----@field support? any 
----@field name? any 
----@field nub_depth? any 
----@field slot? any 
----@field compression? any 
----@field lev? any 
+---@field details? any 
+---@field atype? any 
 ---@field anchor? any 
 ---@field spin? any 
 ---@field orient? any 
----@field fn? any 
----@field cone? any 
+---@field slop? any 
 
----@param size? any 
----@param h? any 
----@param l? any 
----@param w? any 
----@param d? any 
----@param od? any 
----@param id? any 
----@param length? any 
----@param width? any 
----@param height? any 
----@param thickness? any 
----@param thick? any 
----@param wall? any 
----@param strut? any 
----@param base? any 
----@param ang? any 
----@param angle? any 
----@param slide? any 
----@param n? any 
----@param r? any 
----@param extents? any 
----@param bracing? any 
----@param clipthick? any 
----@param shaft? any 
----@param shaft_len? any 
----@param depth? any 
----@param trade_size? any 
----@param tab? any 
----@param tabwall? any 
----@param max_bridge? any 
----@param wirediam? any 
----@param path? any 
----@param cubes? any 
----@param gaps? any 
----@param segs? any 
----@param offset? any 
----@param inner? any 
----@param arm_height? any 
----@param layerheight? any 
----@param foldangle? any 
----@param hingegap? any 
----@param neck_d? any 
----@param thread_od? any 
----@param support_d? any 
----@param pitch? any 
----@param tolerance? any 
----@param neck_od? any 
----@param texture? any 
----@param support? any 
----@param name? any 
----@param nub_depth? any 
----@param slot? any 
----@param compression? any 
----@param lev? any 
----@param anchor? any 
----@param spin? any 
----@param orient? any 
----@param fn? any 
----@param cone? any 
----@overload fun(args: bosl.nema17_mount_holes.args): any
----@return any
-function bosl.nema17_mount_holes(size, h, l, w, d, od, id, length, width, height, thickness, thick, wall, strut, base, ang, angle, slide, n, r, extents, bracing, clipthick, shaft, shaft_len, depth, trade_size, tab, tabwall, max_bridge, wirediam, path, cubes, gaps, segs, offset, inner, arm_height, layerheight, foldangle, hingegap, neck_d, thread_od, support_d, pitch, tolerance, neck_od, texture, support, name, nub_depth, slot, compression, lev, anchor, spin, orient, fn, cone) end
+---@param args? bosl.nema17_stepper.args|number|number[]|string
+---@return luacad.Shape
+function bosl.nema17_stepper(args) end
 
----@class bosl.nema17_stepper.args
----@field [1] any `size`
----@field [2] any `h`
----@field [3] any `l`
----@field [4] any `w`
----@field [5] any `d`
----@field [6] any `od`
----@field [7] any `id`
----@field [8] any `length`
----@field [9] any `width`
----@field [10] any `height`
----@field [11] any `thickness`
----@field [12] any `thick`
----@field [13] any `wall`
----@field [14] any `strut`
----@field [15] any `base`
----@field [16] any `ang`
----@field [17] any `angle`
----@field [18] any `slide`
----@field [19] any `n`
----@field [20] any `r`
----@field [21] any `extents`
----@field [22] any `bracing`
----@field [23] any `clipthick`
----@field [24] any `shaft`
----@field [25] any `shaft_len`
----@field [26] any `depth`
----@field [27] any `trade_size`
----@field [28] any `tab`
----@field [29] any `tabwall`
----@field [30] any `max_bridge`
----@field [31] any `wirediam`
----@field [32] any `path`
----@field [33] any `cubes`
----@field [34] any `gaps`
----@field [35] any `segs`
----@field [36] any `offset`
----@field [37] any `inner`
----@field [38] any `arm_height`
----@field [39] any `layerheight`
----@field [40] any `foldangle`
----@field [41] any `hingegap`
----@field [42] any `neck_d`
----@field [43] any `thread_od`
----@field [44] any `support_d`
----@field [45] any `pitch`
----@field [46] any `tolerance`
----@field [47] any `neck_od`
----@field [48] any `texture`
----@field [49] any `support`
----@field [50] any `name`
----@field [51] any `nub_depth`
----@field [52] any `slot`
----@field [53] any `compression`
----@field [54] any `lev`
----@field [55] any `anchor`
----@field [56] any `spin`
----@field [57] any `orient`
----@field [58] any `fn`
----@field [59] any `cone`
----@field size? any 
----@field h? any 
----@field l? any 
----@field w? any 
----@field d? any 
----@field od? any 
----@field id? any 
----@field length? any 
----@field width? any 
----@field height? any 
----@field thickness? any 
----@field thick? any 
----@field wall? any 
----@field strut? any 
----@field base? any 
----@field ang? any 
----@field angle? any 
----@field slide? any 
----@field n? any 
----@field r? any 
----@field extents? any 
----@field bracing? any 
----@field clipthick? any 
----@field shaft? any 
----@field shaft_len? any 
+---@class bosl.nema23_mount_holes.args: bosl.shape_args
+---@field [1] any `depth`
+---@field [2] any `l`
+---@field [3] any `atype`
+---@field [4] any `anchor`
+---@field [5] any `spin`
+---@field [6] any `orient`
+---@field [7] any `slop`
 ---@field depth? any 
----@field trade_size? any 
----@field tab? any 
----@field tabwall? any 
----@field max_bridge? any 
----@field wirediam? any 
----@field path? any 
----@field cubes? any 
----@field gaps? any 
----@field segs? any 
----@field offset? any 
----@field inner? any 
----@field arm_height? any 
----@field layerheight? any 
----@field foldangle? any 
----@field hingegap? any 
----@field neck_d? any 
----@field thread_od? any 
----@field support_d? any 
----@field pitch? any 
----@field tolerance? any 
----@field neck_od? any 
----@field texture? any 
----@field support? any 
----@field name? any 
----@field nub_depth? any 
----@field slot? any 
----@field compression? any 
----@field lev? any 
+---@field l? any 
+---@field atype? any 
 ---@field anchor? any 
 ---@field spin? any 
 ---@field orient? any 
----@field fn? any 
----@field cone? any 
+---@field slop? any 
 
----@param size? any 
----@param h? any 
----@param l? any 
----@param w? any 
----@param d? any 
----@param od? any 
----@param id? any 
----@param length? any 
----@param width? any 
----@param height? any 
----@param thickness? any 
----@param thick? any 
----@param wall? any 
----@param strut? any 
----@param base? any 
----@param ang? any 
----@param angle? any 
----@param slide? any 
----@param n? any 
----@param r? any 
----@param extents? any 
----@param bracing? any 
----@param clipthick? any 
----@param shaft? any 
----@param shaft_len? any 
----@param depth? any 
----@param trade_size? any 
----@param tab? any 
----@param tabwall? any 
----@param max_bridge? any 
----@param wirediam? any 
----@param path? any 
----@param cubes? any 
----@param gaps? any 
----@param segs? any 
----@param offset? any 
----@param inner? any 
----@param arm_height? any 
----@param layerheight? any 
----@param foldangle? any 
----@param hingegap? any 
----@param neck_d? any 
----@param thread_od? any 
----@param support_d? any 
----@param pitch? any 
----@param tolerance? any 
----@param neck_od? any 
----@param texture? any 
----@param support? any 
----@param name? any 
----@param nub_depth? any 
----@param slot? any 
----@param compression? any 
----@param lev? any 
----@param anchor? any 
----@param spin? any 
----@param orient? any 
----@param fn? any 
----@param cone? any 
----@overload fun(args: bosl.nema17_stepper.args): any
----@return any
-function bosl.nema17_stepper(size, h, l, w, d, od, id, length, width, height, thickness, thick, wall, strut, base, ang, angle, slide, n, r, extents, bracing, clipthick, shaft, shaft_len, depth, trade_size, tab, tabwall, max_bridge, wirediam, path, cubes, gaps, segs, offset, inner, arm_height, layerheight, foldangle, hingegap, neck_d, thread_od, support_d, pitch, tolerance, neck_od, texture, support, name, nub_depth, slot, compression, lev, anchor, spin, orient, fn, cone) end
+---@param args? bosl.nema23_mount_holes.args|number|number[]|string
+---@return luacad.Shape
+function bosl.nema23_mount_holes(args) end
 
----@class bosl.nema23_mount_holes.args
----@field [1] any `size`
----@field [2] any `h`
----@field [3] any `l`
----@field [4] any `w`
----@field [5] any `d`
----@field [6] any `od`
----@field [7] any `id`
----@field [8] any `length`
----@field [9] any `width`
----@field [10] any `height`
----@field [11] any `thickness`
----@field [12] any `thick`
----@field [13] any `wall`
----@field [14] any `strut`
----@field [15] any `base`
----@field [16] any `ang`
----@field [17] any `angle`
----@field [18] any `slide`
----@field [19] any `n`
----@field [20] any `r`
----@field [21] any `extents`
----@field [22] any `bracing`
----@field [23] any `clipthick`
----@field [24] any `shaft`
----@field [25] any `shaft_len`
----@field [26] any `depth`
----@field [27] any `trade_size`
----@field [28] any `tab`
----@field [29] any `tabwall`
----@field [30] any `max_bridge`
----@field [31] any `wirediam`
----@field [32] any `path`
----@field [33] any `cubes`
----@field [34] any `gaps`
----@field [35] any `segs`
----@field [36] any `offset`
----@field [37] any `inner`
----@field [38] any `arm_height`
----@field [39] any `layerheight`
----@field [40] any `foldangle`
----@field [41] any `hingegap`
----@field [42] any `neck_d`
----@field [43] any `thread_od`
----@field [44] any `support_d`
----@field [45] any `pitch`
----@field [46] any `tolerance`
----@field [47] any `neck_od`
----@field [48] any `texture`
----@field [49] any `support`
----@field [50] any `name`
----@field [51] any `nub_depth`
----@field [52] any `slot`
----@field [53] any `compression`
----@field [54] any `lev`
----@field [55] any `anchor`
----@field [56] any `spin`
----@field [57] any `orient`
----@field [58] any `fn`
----@field [59] any `cone`
----@field size? any 
+---@class bosl.nema23_stepper.args: bosl.shape_args
+---@field [1] any `h`
+---@field [2] any `shaft_len`
+---@field [3] any `details`
+---@field [4] any `atype`
+---@field [5] any `anchor`
+---@field [6] any `spin`
+---@field [7] any `orient`
+---@field [8] any `slop`
 ---@field h? any 
----@field l? any 
----@field w? any 
----@field d? any 
----@field od? any 
----@field id? any 
----@field length? any 
----@field width? any 
----@field height? any 
----@field thickness? any 
----@field thick? any 
----@field wall? any 
----@field strut? any 
----@field base? any 
----@field ang? any 
----@field angle? any 
----@field slide? any 
----@field n? any 
----@field r? any 
----@field extents? any 
----@field bracing? any 
----@field clipthick? any 
----@field shaft? any 
 ---@field shaft_len? any 
----@field depth? any 
----@field trade_size? any 
----@field tab? any 
----@field tabwall? any 
----@field max_bridge? any 
----@field wirediam? any 
----@field path? any 
----@field cubes? any 
----@field gaps? any 
----@field segs? any 
----@field offset? any 
----@field inner? any 
----@field arm_height? any 
----@field layerheight? any 
----@field foldangle? any 
----@field hingegap? any 
----@field neck_d? any 
----@field thread_od? any 
----@field support_d? any 
----@field pitch? any 
----@field tolerance? any 
----@field neck_od? any 
----@field texture? any 
----@field support? any 
----@field name? any 
----@field nub_depth? any 
----@field slot? any 
----@field compression? any 
----@field lev? any 
+---@field details? any 
+---@field atype? any 
 ---@field anchor? any 
 ---@field spin? any 
 ---@field orient? any 
----@field fn? any 
----@field cone? any 
+---@field slop? any 
 
----@param size? any 
----@param h? any 
----@param l? any 
----@param w? any 
----@param d? any 
----@param od? any 
----@param id? any 
----@param length? any 
----@param width? any 
----@param height? any 
----@param thickness? any 
----@param thick? any 
----@param wall? any 
----@param strut? any 
----@param base? any 
----@param ang? any 
----@param angle? any 
----@param slide? any 
----@param n? any 
----@param r? any 
----@param extents? any 
----@param bracing? any 
----@param clipthick? any 
----@param shaft? any 
----@param shaft_len? any 
----@param depth? any 
----@param trade_size? any 
----@param tab? any 
----@param tabwall? any 
----@param max_bridge? any 
----@param wirediam? any 
----@param path? any 
----@param cubes? any 
----@param gaps? any 
----@param segs? any 
----@param offset? any 
----@param inner? any 
----@param arm_height? any 
----@param layerheight? any 
----@param foldangle? any 
----@param hingegap? any 
----@param neck_d? any 
----@param thread_od? any 
----@param support_d? any 
----@param pitch? any 
----@param tolerance? any 
----@param neck_od? any 
----@param texture? any 
----@param support? any 
----@param name? any 
----@param nub_depth? any 
----@param slot? any 
----@param compression? any 
----@param lev? any 
----@param anchor? any 
----@param spin? any 
----@param orient? any 
----@param fn? any 
----@param cone? any 
----@overload fun(args: bosl.nema23_mount_holes.args): any
----@return any
-function bosl.nema23_mount_holes(size, h, l, w, d, od, id, length, width, height, thickness, thick, wall, strut, base, ang, angle, slide, n, r, extents, bracing, clipthick, shaft, shaft_len, depth, trade_size, tab, tabwall, max_bridge, wirediam, path, cubes, gaps, segs, offset, inner, arm_height, layerheight, foldangle, hingegap, neck_d, thread_od, support_d, pitch, tolerance, neck_od, texture, support, name, nub_depth, slot, compression, lev, anchor, spin, orient, fn, cone) end
+---@param args? bosl.nema23_stepper.args|number|number[]|string
+---@return luacad.Shape
+function bosl.nema23_stepper(args) end
 
----@class bosl.nema23_stepper.args
----@field [1] any `size`
----@field [2] any `h`
----@field [3] any `l`
----@field [4] any `w`
----@field [5] any `d`
----@field [6] any `od`
----@field [7] any `id`
----@field [8] any `length`
----@field [9] any `width`
----@field [10] any `height`
----@field [11] any `thickness`
----@field [12] any `thick`
----@field [13] any `wall`
----@field [14] any `strut`
----@field [15] any `base`
----@field [16] any `ang`
----@field [17] any `angle`
----@field [18] any `slide`
----@field [19] any `n`
----@field [20] any `r`
----@field [21] any `extents`
----@field [22] any `bracing`
----@field [23] any `clipthick`
----@field [24] any `shaft`
----@field [25] any `shaft_len`
----@field [26] any `depth`
----@field [27] any `trade_size`
----@field [28] any `tab`
----@field [29] any `tabwall`
----@field [30] any `max_bridge`
----@field [31] any `wirediam`
----@field [32] any `path`
----@field [33] any `cubes`
----@field [34] any `gaps`
----@field [35] any `segs`
----@field [36] any `offset`
----@field [37] any `inner`
----@field [38] any `arm_height`
----@field [39] any `layerheight`
----@field [40] any `foldangle`
----@field [41] any `hingegap`
----@field [42] any `neck_d`
----@field [43] any `thread_od`
----@field [44] any `support_d`
----@field [45] any `pitch`
----@field [46] any `tolerance`
----@field [47] any `neck_od`
----@field [48] any `texture`
----@field [49] any `support`
----@field [50] any `name`
----@field [51] any `nub_depth`
----@field [52] any `slot`
----@field [53] any `compression`
----@field [54] any `lev`
----@field [55] any `anchor`
----@field [56] any `spin`
----@field [57] any `orient`
----@field [58] any `fn`
----@field [59] any `cone`
----@field size? any 
----@field h? any 
----@field l? any 
----@field w? any 
----@field d? any 
----@field od? any 
----@field id? any 
----@field length? any 
----@field width? any 
----@field height? any 
----@field thickness? any 
----@field thick? any 
----@field wall? any 
----@field strut? any 
----@field base? any 
----@field ang? any 
----@field angle? any 
----@field slide? any 
----@field n? any 
----@field r? any 
----@field extents? any 
----@field bracing? any 
----@field clipthick? any 
----@field shaft? any 
----@field shaft_len? any 
+---@class bosl.nema34_mount_holes.args: bosl.shape_args
+---@field [1] any `depth`
+---@field [2] any `l`
+---@field [3] any `atype`
+---@field [4] any `anchor`
+---@field [5] any `spin`
+---@field [6] any `orient`
+---@field [7] any `slop`
 ---@field depth? any 
----@field trade_size? any 
----@field tab? any 
----@field tabwall? any 
----@field max_bridge? any 
----@field wirediam? any 
----@field path? any 
----@field cubes? any 
----@field gaps? any 
----@field segs? any 
----@field offset? any 
----@field inner? any 
----@field arm_height? any 
----@field layerheight? any 
----@field foldangle? any 
----@field hingegap? any 
----@field neck_d? any 
----@field thread_od? any 
----@field support_d? any 
----@field pitch? any 
----@field tolerance? any 
----@field neck_od? any 
----@field texture? any 
----@field support? any 
----@field name? any 
----@field nub_depth? any 
----@field slot? any 
----@field compression? any 
----@field lev? any 
+---@field l? any 
+---@field atype? any 
 ---@field anchor? any 
 ---@field spin? any 
 ---@field orient? any 
----@field fn? any 
----@field cone? any 
+---@field slop? any 
 
----@param size? any 
----@param h? any 
----@param l? any 
----@param w? any 
----@param d? any 
----@param od? any 
----@param id? any 
----@param length? any 
----@param width? any 
----@param height? any 
----@param thickness? any 
----@param thick? any 
----@param wall? any 
----@param strut? any 
----@param base? any 
----@param ang? any 
----@param angle? any 
----@param slide? any 
----@param n? any 
----@param r? any 
----@param extents? any 
----@param bracing? any 
----@param clipthick? any 
----@param shaft? any 
----@param shaft_len? any 
----@param depth? any 
----@param trade_size? any 
----@param tab? any 
----@param tabwall? any 
----@param max_bridge? any 
----@param wirediam? any 
----@param path? any 
----@param cubes? any 
----@param gaps? any 
----@param segs? any 
----@param offset? any 
----@param inner? any 
----@param arm_height? any 
----@param layerheight? any 
----@param foldangle? any 
----@param hingegap? any 
----@param neck_d? any 
----@param thread_od? any 
----@param support_d? any 
----@param pitch? any 
----@param tolerance? any 
----@param neck_od? any 
----@param texture? any 
----@param support? any 
----@param name? any 
----@param nub_depth? any 
----@param slot? any 
----@param compression? any 
----@param lev? any 
----@param anchor? any 
----@param spin? any 
----@param orient? any 
----@param fn? any 
----@param cone? any 
----@overload fun(args: bosl.nema23_stepper.args): any
----@return any
-function bosl.nema23_stepper(size, h, l, w, d, od, id, length, width, height, thickness, thick, wall, strut, base, ang, angle, slide, n, r, extents, bracing, clipthick, shaft, shaft_len, depth, trade_size, tab, tabwall, max_bridge, wirediam, path, cubes, gaps, segs, offset, inner, arm_height, layerheight, foldangle, hingegap, neck_d, thread_od, support_d, pitch, tolerance, neck_od, texture, support, name, nub_depth, slot, compression, lev, anchor, spin, orient, fn, cone) end
+---@param args? bosl.nema34_mount_holes.args|number|number[]|string
+---@return luacad.Shape
+function bosl.nema34_mount_holes(args) end
 
----@class bosl.nema34_mount_holes.args
----@field [1] any `size`
----@field [2] any `h`
----@field [3] any `l`
----@field [4] any `w`
----@field [5] any `d`
----@field [6] any `od`
----@field [7] any `id`
----@field [8] any `length`
----@field [9] any `width`
----@field [10] any `height`
----@field [11] any `thickness`
----@field [12] any `thick`
----@field [13] any `wall`
----@field [14] any `strut`
----@field [15] any `base`
----@field [16] any `ang`
----@field [17] any `angle`
----@field [18] any `slide`
----@field [19] any `n`
----@field [20] any `r`
----@field [21] any `extents`
----@field [22] any `bracing`
----@field [23] any `clipthick`
----@field [24] any `shaft`
----@field [25] any `shaft_len`
----@field [26] any `depth`
----@field [27] any `trade_size`
----@field [28] any `tab`
----@field [29] any `tabwall`
----@field [30] any `max_bridge`
----@field [31] any `wirediam`
----@field [32] any `path`
----@field [33] any `cubes`
----@field [34] any `gaps`
----@field [35] any `segs`
----@field [36] any `offset`
----@field [37] any `inner`
----@field [38] any `arm_height`
----@field [39] any `layerheight`
----@field [40] any `foldangle`
----@field [41] any `hingegap`
----@field [42] any `neck_d`
----@field [43] any `thread_od`
----@field [44] any `support_d`
----@field [45] any `pitch`
----@field [46] any `tolerance`
----@field [47] any `neck_od`
----@field [48] any `texture`
----@field [49] any `support`
----@field [50] any `name`
----@field [51] any `nub_depth`
----@field [52] any `slot`
----@field [53] any `compression`
----@field [54] any `lev`
----@field [55] any `anchor`
----@field [56] any `spin`
----@field [57] any `orient`
----@field [58] any `fn`
----@field [59] any `cone`
----@field size? any 
+---@class bosl.nema34_stepper.args: bosl.shape_args
+---@field [1] any `h`
+---@field [2] any `shaft_len`
+---@field [3] any `details`
+---@field [4] any `atype`
+---@field [5] any `anchor`
+---@field [6] any `spin`
+---@field [7] any `orient`
+---@field [8] any `slop`
 ---@field h? any 
----@field l? any 
----@field w? any 
----@field d? any 
----@field od? any 
----@field id? any 
----@field length? any 
----@field width? any 
----@field height? any 
----@field thickness? any 
----@field thick? any 
----@field wall? any 
----@field strut? any 
----@field base? any 
----@field ang? any 
----@field angle? any 
----@field slide? any 
----@field n? any 
----@field r? any 
----@field extents? any 
----@field bracing? any 
----@field clipthick? any 
----@field shaft? any 
 ---@field shaft_len? any 
----@field depth? any 
----@field trade_size? any 
----@field tab? any 
----@field tabwall? any 
----@field max_bridge? any 
----@field wirediam? any 
----@field path? any 
----@field cubes? any 
----@field gaps? any 
----@field segs? any 
----@field offset? any 
----@field inner? any 
----@field arm_height? any 
----@field layerheight? any 
----@field foldangle? any 
----@field hingegap? any 
----@field neck_d? any 
----@field thread_od? any 
----@field support_d? any 
----@field pitch? any 
----@field tolerance? any 
----@field neck_od? any 
----@field texture? any 
----@field support? any 
----@field name? any 
----@field nub_depth? any 
----@field slot? any 
----@field compression? any 
----@field lev? any 
+---@field details? any 
+---@field atype? any 
 ---@field anchor? any 
 ---@field spin? any 
 ---@field orient? any 
----@field fn? any 
----@field cone? any 
+---@field slop? any 
 
----@param size? any 
----@param h? any 
----@param l? any 
----@param w? any 
----@param d? any 
----@param od? any 
----@param id? any 
----@param length? any 
----@param width? any 
----@param height? any 
----@param thickness? any 
----@param thick? any 
----@param wall? any 
----@param strut? any 
----@param base? any 
----@param ang? any 
----@param angle? any 
----@param slide? any 
----@param n? any 
----@param r? any 
----@param extents? any 
----@param bracing? any 
----@param clipthick? any 
----@param shaft? any 
----@param shaft_len? any 
----@param depth? any 
----@param trade_size? any 
----@param tab? any 
----@param tabwall? any 
----@param max_bridge? any 
----@param wirediam? any 
----@param path? any 
----@param cubes? any 
----@param gaps? any 
----@param segs? any 
----@param offset? any 
----@param inner? any 
----@param arm_height? any 
----@param layerheight? any 
----@param foldangle? any 
----@param hingegap? any 
----@param neck_d? any 
----@param thread_od? any 
----@param support_d? any 
----@param pitch? any 
----@param tolerance? any 
----@param neck_od? any 
----@param texture? any 
----@param support? any 
----@param name? any 
----@param nub_depth? any 
----@param slot? any 
----@param compression? any 
----@param lev? any 
----@param anchor? any 
----@param spin? any 
----@param orient? any 
----@param fn? any 
----@param cone? any 
----@overload fun(args: bosl.nema34_mount_holes.args): any
----@return any
-function bosl.nema34_mount_holes(size, h, l, w, d, od, id, length, width, height, thickness, thick, wall, strut, base, ang, angle, slide, n, r, extents, bracing, clipthick, shaft, shaft_len, depth, trade_size, tab, tabwall, max_bridge, wirediam, path, cubes, gaps, segs, offset, inner, arm_height, layerheight, foldangle, hingegap, neck_d, thread_od, support_d, pitch, tolerance, neck_od, texture, support, name, nub_depth, slot, compression, lev, anchor, spin, orient, fn, cone) end
-
----@class bosl.nema34_stepper.args
----@field [1] any `size`
----@field [2] any `h`
----@field [3] any `l`
----@field [4] any `w`
----@field [5] any `d`
----@field [6] any `od`
----@field [7] any `id`
----@field [8] any `length`
----@field [9] any `width`
----@field [10] any `height`
----@field [11] any `thickness`
----@field [12] any `thick`
----@field [13] any `wall`
----@field [14] any `strut`
----@field [15] any `base`
----@field [16] any `ang`
----@field [17] any `angle`
----@field [18] any `slide`
----@field [19] any `n`
----@field [20] any `r`
----@field [21] any `extents`
----@field [22] any `bracing`
----@field [23] any `clipthick`
----@field [24] any `shaft`
----@field [25] any `shaft_len`
----@field [26] any `depth`
----@field [27] any `trade_size`
----@field [28] any `tab`
----@field [29] any `tabwall`
----@field [30] any `max_bridge`
----@field [31] any `wirediam`
----@field [32] any `path`
----@field [33] any `cubes`
----@field [34] any `gaps`
----@field [35] any `segs`
----@field [36] any `offset`
----@field [37] any `inner`
----@field [38] any `arm_height`
----@field [39] any `layerheight`
----@field [40] any `foldangle`
----@field [41] any `hingegap`
----@field [42] any `neck_d`
----@field [43] any `thread_od`
----@field [44] any `support_d`
----@field [45] any `pitch`
----@field [46] any `tolerance`
----@field [47] any `neck_od`
----@field [48] any `texture`
----@field [49] any `support`
----@field [50] any `name`
----@field [51] any `nub_depth`
----@field [52] any `slot`
----@field [53] any `compression`
----@field [54] any `lev`
----@field [55] any `anchor`
----@field [56] any `spin`
----@field [57] any `orient`
----@field [58] any `fn`
----@field [59] any `cone`
----@field size? any 
----@field h? any 
----@field l? any 
----@field w? any 
----@field d? any 
----@field od? any 
----@field id? any 
----@field length? any 
----@field width? any 
----@field height? any 
----@field thickness? any 
----@field thick? any 
----@field wall? any 
----@field strut? any 
----@field base? any 
----@field ang? any 
----@field angle? any 
----@field slide? any 
----@field n? any 
----@field r? any 
----@field extents? any 
----@field bracing? any 
----@field clipthick? any 
----@field shaft? any 
----@field shaft_len? any 
----@field depth? any 
----@field trade_size? any 
----@field tab? any 
----@field tabwall? any 
----@field max_bridge? any 
----@field wirediam? any 
----@field path? any 
----@field cubes? any 
----@field gaps? any 
----@field segs? any 
----@field offset? any 
----@field inner? any 
----@field arm_height? any 
----@field layerheight? any 
----@field foldangle? any 
----@field hingegap? any 
----@field neck_d? any 
----@field thread_od? any 
----@field support_d? any 
----@field pitch? any 
----@field tolerance? any 
----@field neck_od? any 
----@field texture? any 
----@field support? any 
----@field name? any 
----@field nub_depth? any 
----@field slot? any 
----@field compression? any 
----@field lev? any 
----@field anchor? any 
----@field spin? any 
----@field orient? any 
----@field fn? any 
----@field cone? any 
-
----@param size? any 
----@param h? any 
----@param l? any 
----@param w? any 
----@param d? any 
----@param od? any 
----@param id? any 
----@param length? any 
----@param width? any 
----@param height? any 
----@param thickness? any 
----@param thick? any 
----@param wall? any 
----@param strut? any 
----@param base? any 
----@param ang? any 
----@param angle? any 
----@param slide? any 
----@param n? any 
----@param r? any 
----@param extents? any 
----@param bracing? any 
----@param clipthick? any 
----@param shaft? any 
----@param shaft_len? any 
----@param depth? any 
----@param trade_size? any 
----@param tab? any 
----@param tabwall? any 
----@param max_bridge? any 
----@param wirediam? any 
----@param path? any 
----@param cubes? any 
----@param gaps? any 
----@param segs? any 
----@param offset? any 
----@param inner? any 
----@param arm_height? any 
----@param layerheight? any 
----@param foldangle? any 
----@param hingegap? any 
----@param neck_d? any 
----@param thread_od? any 
----@param support_d? any 
----@param pitch? any 
----@param tolerance? any 
----@param neck_od? any 
----@param texture? any 
----@param support? any 
----@param name? any 
----@param nub_depth? any 
----@param slot? any 
----@param compression? any 
----@param lev? any 
----@param anchor? any 
----@param spin? any 
----@param orient? any 
----@param fn? any 
----@param cone? any 
----@overload fun(args: bosl.nema34_stepper.args): any
----@return any
-function bosl.nema34_stepper(size, h, l, w, d, od, id, length, width, height, thickness, thick, wall, strut, base, ang, angle, slide, n, r, extents, bracing, clipthick, shaft, shaft_len, depth, trade_size, tab, tabwall, max_bridge, wirediam, path, cubes, gaps, segs, offset, inner, arm_height, layerheight, foldangle, hingegap, neck_d, thread_od, support_d, pitch, tolerance, neck_od, texture, support, name, nub_depth, slot, compression, lev, anchor, spin, orient, fn, cone) end
+---@param args? bosl.nema34_stepper.args|number|number[]|string
+---@return luacad.Shape
+function bosl.nema34_stepper(args) end
 
 ---Returns dimension info for a given NEMA motor size.
 ---
@@ -12260,190 +9860,7 @@ function bosl.nema_motor_screw_spacing(size) end
 ---@return any
 function bosl.nema_motor_width(size) end
 
----@class bosl.nema_mount_holes.args
----@field [1] any `size`
----@field [2] any `h`
----@field [3] any `l`
----@field [4] any `w`
----@field [5] any `d`
----@field [6] any `od`
----@field [7] any `id`
----@field [8] any `length`
----@field [9] any `width`
----@field [10] any `height`
----@field [11] any `thickness`
----@field [12] any `thick`
----@field [13] any `wall`
----@field [14] any `strut`
----@field [15] any `base`
----@field [16] any `ang`
----@field [17] any `angle`
----@field [18] any `slide`
----@field [19] any `n`
----@field [20] any `r`
----@field [21] any `extents`
----@field [22] any `bracing`
----@field [23] any `clipthick`
----@field [24] any `shaft`
----@field [25] any `shaft_len`
----@field [26] any `depth`
----@field [27] any `trade_size`
----@field [28] any `tab`
----@field [29] any `tabwall`
----@field [30] any `max_bridge`
----@field [31] any `wirediam`
----@field [32] any `path`
----@field [33] any `cubes`
----@field [34] any `gaps`
----@field [35] any `segs`
----@field [36] any `offset`
----@field [37] any `inner`
----@field [38] any `arm_height`
----@field [39] any `layerheight`
----@field [40] any `foldangle`
----@field [41] any `hingegap`
----@field [42] any `neck_d`
----@field [43] any `thread_od`
----@field [44] any `support_d`
----@field [45] any `pitch`
----@field [46] any `tolerance`
----@field [47] any `neck_od`
----@field [48] any `texture`
----@field [49] any `support`
----@field [50] any `name`
----@field [51] any `nub_depth`
----@field [52] any `slot`
----@field [53] any `compression`
----@field [54] any `lev`
----@field [55] any `anchor`
----@field [56] any `spin`
----@field [57] any `orient`
----@field [58] any `fn`
----@field [59] any `cone`
----@field size? any 
----@field h? any 
----@field l? any 
----@field w? any 
----@field d? any 
----@field od? any 
----@field id? any 
----@field length? any 
----@field width? any 
----@field height? any 
----@field thickness? any 
----@field thick? any 
----@field wall? any 
----@field strut? any 
----@field base? any 
----@field ang? any 
----@field angle? any 
----@field slide? any 
----@field n? any 
----@field r? any 
----@field extents? any 
----@field bracing? any 
----@field clipthick? any 
----@field shaft? any 
----@field shaft_len? any 
----@field depth? any 
----@field trade_size? any 
----@field tab? any 
----@field tabwall? any 
----@field max_bridge? any 
----@field wirediam? any 
----@field path? any 
----@field cubes? any 
----@field gaps? any 
----@field segs? any 
----@field offset? any 
----@field inner? any 
----@field arm_height? any 
----@field layerheight? any 
----@field foldangle? any 
----@field hingegap? any 
----@field neck_d? any 
----@field thread_od? any 
----@field support_d? any 
----@field pitch? any 
----@field tolerance? any 
----@field neck_od? any 
----@field texture? any 
----@field support? any 
----@field name? any 
----@field nub_depth? any 
----@field slot? any 
----@field compression? any 
----@field lev? any 
----@field anchor? any 
----@field spin? any 
----@field orient? any 
----@field fn? any 
----@field cone? any 
-
----@param size? any 
----@param h? any 
----@param l? any 
----@param w? any 
----@param d? any 
----@param od? any 
----@param id? any 
----@param length? any 
----@param width? any 
----@param height? any 
----@param thickness? any 
----@param thick? any 
----@param wall? any 
----@param strut? any 
----@param base? any 
----@param ang? any 
----@param angle? any 
----@param slide? any 
----@param n? any 
----@param r? any 
----@param extents? any 
----@param bracing? any 
----@param clipthick? any 
----@param shaft? any 
----@param shaft_len? any 
----@param depth? any 
----@param trade_size? any 
----@param tab? any 
----@param tabwall? any 
----@param max_bridge? any 
----@param wirediam? any 
----@param path? any 
----@param cubes? any 
----@param gaps? any 
----@param segs? any 
----@param offset? any 
----@param inner? any 
----@param arm_height? any 
----@param layerheight? any 
----@param foldangle? any 
----@param hingegap? any 
----@param neck_d? any 
----@param thread_od? any 
----@param support_d? any 
----@param pitch? any 
----@param tolerance? any 
----@param neck_od? any 
----@param texture? any 
----@param support? any 
----@param name? any 
----@param nub_depth? any 
----@param slot? any 
----@param compression? any 
----@param lev? any 
----@param anchor? any 
----@param spin? any 
----@param orient? any 
----@param fn? any 
----@param cone? any 
----@overload fun(args: bosl.nema_mount_holes.args): any
----@return any
-function bosl.nema_mount_holes(size, h, l, w, d, od, id, length, width, height, thickness, thick, wall, strut, base, ang, angle, slide, n, r, extents, bracing, clipthick, shaft, shaft_len, depth, trade_size, tab, tabwall, max_bridge, wirediam, path, cubes, gaps, segs, offset, inner, arm_height, layerheight, foldangle, hingegap, neck_d, thread_od, support_d, pitch, tolerance, neck_od, texture, support, name, nub_depth, slot, compression, lev, anchor, spin, orient, fn, cone) end
-
----@class bosl.nema_mount_mask.args
+---@class bosl.nema_mount_holes.args: bosl.shape_args
 ---@field [1] any `size`
 ---@field [2] any `depth`
 ---@field [3] any `l`
@@ -12451,6 +9868,24 @@ function bosl.nema_mount_holes(size, h, l, w, d, od, id, length, width, height, 
 ---@field [5] any `anchor`
 ---@field [6] any `spin`
 ---@field [7] any `orient`
+---@field [8] any `slop`
+---@field size? any 
+---@field depth? any 
+---@field l? any 
+---@field atype? any 
+---@field anchor? any 
+---@field spin? any 
+---@field orient? any 
+---@field slop? any 
+
+---@param args? bosl.nema_mount_holes.args|number|number[]|string
+---@return luacad.Shape
+function bosl.nema_mount_holes(args) end
+
+---@class bosl.nema_mount_mask.args: bosl.shape_args
+---@field [1] any `size`
+---@field [2] any `depth`
+---@field [3] any `l`
 ---@field size? any The standard NEMA motor size to make a mount for.
 ---@field depth? any The thickness of the mounting hole mask.  Default: 5
 ---@field l? any The length of the slots, for making an adjustable motor mount.  Default: 5
@@ -12458,6 +9893,7 @@ function bosl.nema_mount_holes(size, h, l, w, d, od, id, length, width, height, 
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
+---@field slop? any 
 
 ---Creates a standard NEMA mount holes mask.
 ---
@@ -12467,26 +9903,14 @@ function bosl.nema_mount_holes(size, h, l, w, d, od, id, length, width, height, 
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/nema_steppers.scad#module-nema_mount_mask)
----@param size? any The standard NEMA motor size to make a mount for.
----@param depth? any The thickness of the mounting hole mask.  Default: 5
----@param l? any The length of the slots, for making an adjustable motor mount.  Default: 5
----@param atype? any 
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@overload fun(args: bosl.nema_mount_mask.args): luacad.Shape
----@return luacad.Shape
-function bosl.nema_mount_mask(size, depth, l, atype, anchor, spin, orient) end
+---@param args? bosl.nema_mount_mask.args|number|number[]|string
+---@return luacad.Solid
+function bosl.nema_mount_mask(args) end
 
----@class bosl.nema_stepper_motor.args
+---@class bosl.nema_stepper_motor.args: bosl.shape_args
 ---@field [1] any `size`
 ---@field [2] any `h`
 ---@field [3] any `shaft_len`
----@field [4] any `details`
----@field [5] any `atype`
----@field [6] any `anchor`
----@field [7] any `spin`
----@field [8] any `orient`
 ---@field size? any The NEMA standard size of the stepper motor.
 ---@field h? any Length of motor body.  Default: 24mm
 ---@field shaft_len? any Length of shaft protruding out the top of the stepper motor.  Default: 20mm
@@ -12495,6 +9919,7 @@ function bosl.nema_mount_mask(size, depth, l, atype, anchor, spin, orient) end
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `TOP`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
+---@field slop? any 
 
 ---Creates a NEMA standard stepper motor model.
 ---
@@ -12506,17 +9931,9 @@ function bosl.nema_mount_mask(size, depth, l, atype, anchor, spin, orient) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/nema_steppers.scad#module-nema_stepper_motor)
----@param size? any The NEMA standard size of the stepper motor.
----@param h? any Length of motor body.  Default: 24mm
----@param shaft_len? any Length of shaft protruding out the top of the stepper motor.  Default: 20mm
----@param details? any If false, creates a very rough motor shape, suitable for using as a mask.  Default: true
----@param atype? any The attachment set type to use when anchoring.  Default: `"body"`
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `TOP`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@overload fun(args: bosl.nema_stepper_motor.args): luacad.Shape
----@return luacad.Shape
-function bosl.nema_stepper_motor(size, h, shaft_len, details, atype, anchor, spin, orient) end
+---@param args? bosl.nema_stepper_motor.args|number|number[]|string
+---@return luacad.Solid
+function bosl.nema_stepper_motor(args) end
 
 ---Compute Frobenius norm of a matrix
 ---
@@ -12534,23 +9951,19 @@ function bosl.nema_stepper_motor(size, h, shaft_len, details, atype, anchor, spi
 ---@return any
 function bosl.norm_fro(A) end
 
----@class bosl.npt_threaded_rod.args
----@field [1] any `left_handed`
----@field [2] any `bevel`
----@field [3] any `bevel1`
----@field [4] any `bevel2`
----@field [5] any `internal`
----@field [6] any `anchor`
----@field [7] any `spin`
----@field [8] any `orient`
+---@class bosl.npt_threaded_rod.args: bosl.shape_args
+---@field [1] any `size`
+---@field size? any NPT standard pipe size in inches.  1/16", 1/8", 1/4", 3/8", 1/2", 3/4", 1", 1+1/4", 1+1/2", or 2".  Default: 1/2"
 ---@field left_handed? any If true, create left-handed threads.  Default = false
 ---@field bevel? any if true, bevel the thread ends.  Default: false
 ---@field bevel1? any if true bevel the bottom end.
 ---@field bevel2? any if true bevel the top end.
+---@field hollow? any If true, create a pipe with the correct internal diameter.
 ---@field internal? any If true, make this a mask for making internal threads.
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
+---@field slop? any 
 
 ---Creates NPT pipe threading.
 ---
@@ -12565,17 +9978,9 @@ function bosl.norm_fro(A) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/threading.scad#module-npt_threaded_rod)
----@param left_handed? any If true, create left-handed threads.  Default = false
----@param bevel? any if true, bevel the thread ends.  Default: false
----@param bevel1? any if true bevel the bottom end.
----@param bevel2? any if true bevel the top end.
----@param internal? any If true, make this a mask for making internal threads.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@overload fun(args: bosl.npt_threaded_rod.args): luacad.Shape
----@return luacad.Shape
-function bosl.npt_threaded_rod(left_handed, bevel, bevel1, bevel2, internal, anchor, spin, orient) end
+---@param args? bosl.npt_threaded_rod.args|number|number[]|string
+---@return luacad.Solid
+function bosl.npt_threaded_rod(args) end
 
 ---Return basis for the null space of A.
 ---
@@ -12706,12 +10111,20 @@ function bosl.nurbs_vnf(patch, degree, splinesteps, weights, type, mult, knots, 
 ---@field tolerance? any nut tolerance.  Determines actual nut thread geometry based on nominal sizing.  See [tolerance](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#subsection-tolerance). Default is "2B" for UTS and "6H" for ISO.
 ---@field hole_oversize? any amount to increase hole diameter.  Default: 0
 ---@field bevel? any if true, bevel the outside of the nut.  Default: true for hex nuts, false for square nuts
+---@field bevel1? any if true, bevel the outside of the nut bottom.
+---@field bevel2? any if true, bevel the outside of the nut top.
 ---@field bevang? any set the angle for the outside nut bevel.  Default: 15
 ---@field ibevel? any if true, bevel the inside (the hole).   Default: true
+---@field ibevel1? any if true bevel the inside, bottom end.
+---@field ibevel2? any if true bevel the inside, top end.
+---@field blunt_start? any If true apply truncated blunt start threads at both ends.  Default: true
+---@field blunt_start1? any If true apply truncated blunt start threads bottom end.
+---@field blunt_start2? any If true apply truncated blunt start threads top end.
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
+---@field oversize? any 
+---@field slop? any 
 
 ---Creates a standard nut.
 ---
@@ -12735,20 +10148,8 @@ function bosl.nurbs_vnf(patch, degree, splinesteps, weights, type, mult, knots, 
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#module-nut)
 ---@param args? bosl.nut.args|number|number[]|string
----@return luacad.Shape
+---@return luacad.Solid
 function bosl.nut(args) end
-
----@class bosl.nut_info.args: bosl.shape_args
----@field [1] any `shape`
----@field shape? any shape of the nut, either "hex" or "square".  Default: "hex"
----@field thickness? any thickness of the nut (in mm) or one of "thin", "normal", or "thick".  Default: "normal"
----@field thread? any thread type or specification. See [screw pitch](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#subsection-standard-screw-pitch). Default: "coarse"
----@field hole_oversize? any amount ot increase diameter of hole in nut.  Default: 0
----@field width? any width of nut in mm.  Default: computed from thread specification
----@field anchor? any 
----@field spin? any 
----@field orient? any 
----@field fn? any 
 
 ---Returns the dimensions and other info for the given nut.
 ---
@@ -12779,27 +10180,33 @@ function bosl.nut(args) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#function-nut_info)
----@param args? bosl.nut_info.args|number|number[]|string
----@return luacad.Shape
-function bosl.nut_info(args) end
+---@param name? any screw name, e.g. "M5x1" or "#8-32".  See [screw naming](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#subsection-screw-naming).
+---@param shape? any shape of the nut, either "hex" or "square".  Default: "hex"
+---@param thickness? any thickness of the nut (in mm) or one of "thin", "normal", or "thick".  Default: "normal"
+---@param thread? any thread type or specification. See [screw pitch](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#subsection-standard-screw-pitch). Default: "coarse"
+---@param hole_oversize? any amount ot increase diameter of hole in nut.  Default: 0
+---@param width? any width of nut in mm.  Default: computed from thread specification
+---@return any
+function bosl.nut_info(name, shape, thickness, thread, hole_oversize, width) end
 
 ---@class bosl.nut_trap_inline.args: bosl.shape_args
----@field [1] any `spec`
----@field [2] any `shape`
----@field [3] any `length`
+---@field [1] any `length`
+---@field [2] any `spec`
+---@field [3] any `shape`
 ---@field [4] any `l`
----@field [5] any `h`
----@field [6] any `height`
+---@field [5] any `height`
+---@field [6] any `h`
+---@field length? any length/height of nut trap
 ---@field spec? any nut specification, e.g. "M5" or "#8".  See [screw naming](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#subsection-screw-naming).  This can also be a screw or nut specification structure of the form produced by {{nut_info()}} or {{screw_info()}}.
 ---@field shape? any "hex" or "square to determine type of nut.  Default: "hex"
----@field length? any length/height of nut trap
 ---@field l? any length/height of nut trap
----@field h? any length/height of nut trap
 ---@field height? any length/height of nut trap
+---@field h? any length/height of nut trap
+---@field nutwidth? any 
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `TOP`
----@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
+---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
+---@field slop? any 
 
 ---Creates an inline nut trap mask.
 ---
@@ -12817,24 +10224,25 @@ function bosl.nut_info(args) end
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#module-nut_trap_inline)
 ---@param args? bosl.nut_trap_inline.args|number|number[]|string
----@return luacad.Shape
+---@return luacad.Solid
 function bosl.nut_trap_inline(args) end
 
 ---@class bosl.nut_trap_side.args: bosl.shape_args
----@field [1] any `spec`
----@field [2] any `shape`
----@field [3] any `thickness`
+---@field [1] any `trap_width`
+---@field [2] any `spec`
+---@field [3] any `shape`
+---@field [4] any `thickness`
+---@field trap_width? any width of nut trap, measured from screw center, must be larger than half the nut width  (If spec is omitted this argument must be given by name.)
 ---@field spec? any nut specification, e.g. "M5" or "#8".  See [screw naming](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#subsection-screw-naming).  This can also be a screw or nut specification structure of the form produced by {{nut_info()}} or {{screw_info()}}.
 ---@field shape? any "hex" or "square" to specify the shape of the nut.   Default: "hex"
 ---@field thickness? any "thin", "normal", or "thick".  "DIN" or "undersized" for metric nuts.  See [nuts](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#subsection-nuts). Default: "normal"
 ---@field nutwidth? any width of the nut.  Default: determined from tables
----@field trap_width? any width of nut trap, measured from screw center, must be larger than half the nut width  (If spec is omitted this argument must be given by name.)
+---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `BOTTOM`
+---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
+---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field poke_len? any length of poke hole.  Default: no poke hole
 ---@field poke_diam? any diameter of poke hole.  Default: nut thickness
----@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `BOTTOM`
----@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
+---@field slop? any 
 
 ---Creates a side nut trap mask.
 ---
@@ -12853,7 +10261,7 @@ function bosl.nut_trap_inline(args) end
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#module-nut_trap_side)
 ---@param args? bosl.nut_trap_side.args|number|number[]|string
----@return luacad.Shape
+---@return luacad.Solid
 function bosl.nut_trap_side(args) end
 
 ---@class bosl.octagon.args: bosl.shape_args
@@ -13603,14 +11011,13 @@ function bosl.pair(list, wrap) end
 ---@return any
 function bosl.parent(p) end
 
----@class bosl.partition.args
+---@class bosl.partition.args: bosl.shape_args
 ---@field [1] any `size`
 ---@field [2] any `spread`
 ---@field [3] any `cutsize`
 ---@field [4] any `cutpath`
 ---@field [5] any `gap`
 ---@field [6] any `spin`
----@field [7] any `p`
 ---@field size? any The [X,Y,Z] size of the object to partition.
 ---@field spread? any The distance to spread the two parts by.
 ---@field cutsize? any The width of the cut pattern to be used.
@@ -13618,6 +11025,7 @@ function bosl.parent(p) end
 ---@field gap? any Empty gaps between cutpath iterations.  Default: 0
 ---@field spin? any Rotate this many degrees around the Z axis.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field p? any 
+---@field slop? any 
 
 ---Cuts an object in two with matched joining edges, then separates the parts.
 ---
@@ -13629,30 +11037,25 @@ function bosl.parent(p) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/partitions.scad#module-partition)
----@param size? any The [X,Y,Z] size of the object to partition.
----@param spread? any The distance to spread the two parts by.
----@param cutsize? any The width of the cut pattern to be used.
----@param cutpath? any The cutpath to use.  Standard named paths are "flat", "sawtooth", "sinewave", "comb", "finger", "dovetail", "hammerhead", and "jigsaw".  Alternatively, you can give a cutpath as a 2D path, where X is between 0 and 1, and Y is between -0.5 and 0.5.
----@param gap? any Empty gaps between cutpath iterations.  Default: 0
----@param spin? any Rotate this many degrees around the Z axis.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param p? any 
----@overload fun(args: bosl.partition.args): luacad.Shape
+---@param args? bosl.partition.args|number|number[]|string
 ---@return luacad.Shape
-function bosl.partition(size, spread, cutsize, cutpath, gap, spin, p) end
+function bosl.partition(args) end
 
----@class bosl.partition_cut_mask.args
+---@class bosl.partition_cut_mask.args: bosl.shape_args
 ---@field [1] any `l`
----@field [2] any `w`
----@field [3] any `h`
----@field [4] any `cutsize`
----@field [5] any `cutpath`
----@field [6] any `gap`
+---@field [2] any `h`
+---@field [3] any `cutsize`
+---@field [4] any `cutpath`
+---@field [5] any `gap`
 ---@field l? any The length of the cut axis.
----@field w? any 
 ---@field h? any The height of the part to be masked.
 ---@field cutsize? any The width of the cut pattern to be used.  Default: 10
 ---@field cutpath? any The cutpath to use.  Standard named paths are "flat", "sawtooth", "sinewave", "comb", "finger", "dovetail", "hammerhead", and "jigsaw".  Alternatively, you can give a cutpath as a 2D path, where X is between 0 and 1, and Y is between -0.5 and 0.5.  Default: "jigsaw"
 ---@field gap? any Empty gaps between cutpath iterations.  Default: 0
+---@field anchor? any 
+---@field spin? any Rotate this many degrees around the Z axis.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
+---@field orient? any Vector to rotate top towards.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
+---@field slop? any 
 
 ---Creates a mask to cut an object into two subparts that can be reassembled.
 ---
@@ -13666,17 +11069,11 @@ function bosl.partition(size, spread, cutsize, cutpath, gap, spin, p) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/partitions.scad#module-partition_cut_mask)
----@param l? any The length of the cut axis.
----@param w? any 
----@param h? any The height of the part to be masked.
----@param cutsize? any The width of the cut pattern to be used.  Default: 10
----@param cutpath? any The cutpath to use.  Standard named paths are "flat", "sawtooth", "sinewave", "comb", "finger", "dovetail", "hammerhead", and "jigsaw".  Alternatively, you can give a cutpath as a 2D path, where X is between 0 and 1, and Y is between -0.5 and 0.5.  Default: "jigsaw"
----@param gap? any Empty gaps between cutpath iterations.  Default: 0
----@overload fun(args: bosl.partition_cut_mask.args): luacad.Shape
----@return luacad.Shape
-function bosl.partition_cut_mask(l, w, h, cutsize, cutpath, gap) end
+---@param args? bosl.partition_cut_mask.args|number|number[]|string
+---@return luacad.Solid
+function bosl.partition_cut_mask(args) end
 
----@class bosl.partition_mask.args
+---@class bosl.partition_mask.args: bosl.shape_args
 ---@field [1] any `l`
 ---@field [2] any `w`
 ---@field [3] any `h`
@@ -13691,6 +11088,10 @@ function bosl.partition_cut_mask(l, w, h, cutsize, cutpath, gap) end
 ---@field cutpath? any The cutpath to use.  Standard named paths are "flat", "sawtooth", "sinewave", "comb", "finger", "dovetail", "hammerhead", and "jigsaw".  Alternatively, you can give a cutpath as a 2D path, where X is between 0 and 1, and Y is between -0.5 and 0.5.
 ---@field gap? any Empty gaps between cutpath iterations.  Default: 0
 ---@field inverse? any If true, create a cutpath that is meant to mate to a non-inverted cutpath.
+---@field anchor? any 
+---@field spin? any Rotate this many degrees around the Z axis.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
+---@field orient? any Vector to rotate top towards.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
+---@field slop? any 
 
 ---Creates a mask to remove half an object with the remaining half suitable for reassembly.
 ---
@@ -13703,16 +11104,9 @@ function bosl.partition_cut_mask(l, w, h, cutsize, cutpath, gap) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/partitions.scad#module-partition_mask)
----@param l? any The length of the cut axis.
----@param w? any The width of the part to be masked, back from the cut plane.
----@param h? any The height of the part to be masked.
----@param cutsize? any The width of the cut pattern to be used.
----@param cutpath? any The cutpath to use.  Standard named paths are "flat", "sawtooth", "sinewave", "comb", "finger", "dovetail", "hammerhead", and "jigsaw".  Alternatively, you can give a cutpath as a 2D path, where X is between 0 and 1, and Y is between -0.5 and 0.5.
----@param gap? any Empty gaps between cutpath iterations.  Default: 0
----@param inverse? any If true, create a cutpath that is meant to mate to a non-inverted cutpath.
----@overload fun(args: bosl.partition_mask.args): luacad.Shape
----@return luacad.Shape
-function bosl.partition_mask(l, w, h, cutsize, cutpath, gap, inverse) end
+---@param args? bosl.partition_mask.args|number|number[]|string
+---@return luacad.Solid
+function bosl.partition_mask(args) end
 
 ---Convert a path to 2D.
 ---
@@ -14403,25 +11797,21 @@ function bosl.path_to_bezpath(path, closed, tangents, uniform, size, relsize) en
 ---@return any
 function bosl.path_torsion(path, closed) end
 
----@class bosl.pco1810_cap.args
+---@class bosl.pco1810_cap.args: bosl.shape_args
 ---@field [1] any `h`
----@field [2] any `d`
----@field [3] any `wall`
----@field [4] any `r`
+---@field [2] any `r`
+---@field [3] any `d`
+---@field [4] any `wall`
 ---@field [5] any `texture`
----@field [6] any `anchor`
----@field [7] any `spin`
----@field [8] any `orient`
----@field [9] any `fn`
 ---@field h? any The height of the cap.
+---@field r? any Outer radius of the cap.
 ---@field d? any Outer diameter of the cap.
 ---@field wall? any Wall thickness in mm.
----@field r? any Outer radius of the cap.
 ---@field texture? any The surface texture of the cap.  Valid values are "none", "knurled", or "ribbed".  Default: "none"
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
+---@field slop? any 
 
 ---Creates a cap for a PCO1810 standard bottle.
 ---
@@ -14433,30 +11823,16 @@ function bosl.path_torsion(path, closed) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/bottlecaps.scad#module-pco1810_cap)
----@param h? any The height of the cap.
----@param d? any Outer diameter of the cap.
----@param wall? any Wall thickness in mm.
----@param r? any Outer radius of the cap.
----@param texture? any The surface texture of the cap.  Valid values are "none", "knurled", or "ribbed".  Default: "none"
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.pco1810_cap.args): luacad.Shape
----@return luacad.Shape
-function bosl.pco1810_cap(h, d, wall, r, texture, anchor, spin, orient, fn) end
+---@param args? bosl.pco1810_cap.args|number|number[]|string
+---@return luacad.Solid
+function bosl.pco1810_cap(args) end
 
----@class bosl.pco1810_neck.args
+---@class bosl.pco1810_neck.args: bosl.shape_args
 ---@field [1] any `wall`
----@field [2] any `anchor`
----@field [3] any `spin`
----@field [4] any `orient`
----@field [5] any `fn`
 ---@field wall? any Wall thickness in mm.
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
 
 ---Creates a neck for a PCO1810 standard bottle.
 ---
@@ -14468,28 +11844,19 @@ function bosl.pco1810_cap(h, d, wall, r, texture, anchor, spin, orient, fn) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/bottlecaps.scad#module-pco1810_neck)
----@param wall? any Wall thickness in mm.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.pco1810_neck.args): luacad.Shape
----@return luacad.Shape
-function bosl.pco1810_neck(wall, anchor, spin, orient, fn) end
+---@param args? bosl.pco1810_neck.args|number|number[]|string
+---@return luacad.Solid
+function bosl.pco1810_neck(args) end
 
----@class bosl.pco1881_cap.args
+---@class bosl.pco1881_cap.args: bosl.shape_args
 ---@field [1] any `wall`
 ---@field [2] any `texture`
----@field [3] any `anchor`
----@field [4] any `spin`
----@field [5] any `orient`
----@field [6] any `fn`
 ---@field wall? any Wall thickness in mm.
 ---@field texture? any The surface texture of the cap.  Valid values are "none", "knurled", or "ribbed".  Default: "none"
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
+---@field slop? any 
 
 ---Creates a cap for a PCO1881 standard bottle.
 ---
@@ -14501,27 +11868,16 @@ function bosl.pco1810_neck(wall, anchor, spin, orient, fn) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/bottlecaps.scad#module-pco1881_cap)
----@param wall? any Wall thickness in mm.
----@param texture? any The surface texture of the cap.  Valid values are "none", "knurled", or "ribbed".  Default: "none"
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.pco1881_cap.args): luacad.Shape
----@return luacad.Shape
-function bosl.pco1881_cap(wall, texture, anchor, spin, orient, fn) end
+---@param args? bosl.pco1881_cap.args|number|number[]|string
+---@return luacad.Solid
+function bosl.pco1881_cap(args) end
 
----@class bosl.pco1881_neck.args
+---@class bosl.pco1881_neck.args: bosl.shape_args
 ---@field [1] any `wall`
----@field [2] any `anchor`
----@field [3] any `spin`
----@field [4] any `orient`
----@field [5] any `fn`
 ---@field wall? any Wall thickness in mm.
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
 
 ---Creates a neck for a PCO1881 standard bottle.
 ---
@@ -14533,14 +11889,9 @@ function bosl.pco1881_cap(wall, texture, anchor, spin, orient, fn) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/bottlecaps.scad#module-pco1881_neck)
----@param wall? any Wall thickness in mm.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.pco1881_neck.args): luacad.Shape
----@return luacad.Shape
-function bosl.pco1881_neck(wall, anchor, spin, orient, fn) end
+---@param args? bosl.pco1881_neck.args|number|number[]|string
+---@return luacad.Solid
+function bosl.pco1881_neck(args) end
 
 ---@class bosl.pentagon.args: bosl.shape_args
 ---@field [1] any `r`
@@ -14623,11 +11974,8 @@ function bosl.phillips_depth(size, d) end
 ---@return any
 function bosl.phillips_diam(size, depth) end
 
----@class bosl.phillips_mask.args
+---@class bosl.phillips_mask.args: bosl.shape_args
 ---@field [1] any `size`
----@field [2] any `anchor`
----@field [3] any `spin`
----@field [4] any `orient`
 ---@field size? any The size of the bit as an integer or string.  "#0", "#1", "#2", "#3", or "#4"
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
@@ -14644,13 +11992,9 @@ function bosl.phillips_diam(size, depth) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/screw_drive.scad#module-phillips_mask)
----@param size? any The size of the bit as an integer or string.  "#0", "#1", "#2", "#3", or "#4"
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@overload fun(args: bosl.phillips_mask.args): luacad.Shape
----@return luacad.Shape
-function bosl.phillips_mask(size, anchor, spin, orient) end
+---@param args? bosl.phillips_mask.args|number|number[]|string
+---@return luacad.Solid
+function bosl.phillips_mask(args) end
 
 ---@class bosl.pie_slice.args: bosl.shape_args
 ---@field [1] any `h`
@@ -15239,7 +12583,7 @@ function bosl.poly_roots(p, tol) end
 ---@return any
 function bosl.polygon_area(poly, signed) end
 
----@class bosl.polygon_edge_mask.args
+---@class bosl.polygon_edge_mask.args: bosl.shape_args
 ---@field [1] any `edges`
 ---@field [2] any `except`
 ---@field [3] any `excess`
@@ -15247,12 +12591,9 @@ function bosl.polygon_area(poly, signed) end
 ---@field except? any 
 ---@field excess? any 
 
----@param edges? any 
----@param except? any 
----@param excess? any 
----@overload fun(args: bosl.polygon_edge_mask.args): any
----@return any
-function bosl.polygon_edge_mask(edges, except, excess) end
+---@param args? bosl.polygon_edge_mask.args|number|number[]|string
+---@return luacad.Shape
+function bosl.polygon_edge_mask(args) end
 
 ---Find intersection between 2d or 3d polygon and a line, segment or ray.
 ---
@@ -15635,25 +12976,28 @@ function bosl.quantdn(x, y) end
 ---@return any
 function bosl.quantup(x, y) end
 
----@class bosl.rabbit_clip.args
----@field [1] any `length`
----@field [2] any `width`
----@field [3] any `thickness`
----@field [4] any `depth`
----@field [5] any `compression`
----@field [6] any `anchor`
----@field [7] any `spin`
----@field [8] any `orient`
----@field [9] any `fn`
+---@class bosl.rabbit_clip.args: bosl.shape_args
+---@field [1] any `type`
+---@field [2] any `length`
+---@field [3] any `width`
+---@field [4] any `snap`
+---@field [5] any `thickness`
+---@field [6] any `depth`
+---@field type? any One of "pin",  "socket", "male", "female" or "double" to specify what to make.
 ---@field length? any nominal clip length
 ---@field width? any nominal clip width
+---@field snap? any depth of hollow on the side of the clip
 ---@field thickness? any thickness of the clip "line"
 ---@field depth? any amount to extrude clip (give extra room for the socket, about 0.4mm)
 ---@field compression? any excess width at the "ears" to lock more tightly.  Default: 0.1
+---@field clearance? any extra space in the socket for easier insertion.  Default: 0.1
+---@field lock? any set to true to make a locking clip that may be irreversible.  Default: false
+---@field lock_clearance? any give clearance for the lock.  Default: 0
+---@field splinesteps? any number of samples in the curves of the clip.  Default: 8
 ---@field anchor? any anchor point for clip
----@field spin? any spin the clip.  Default: 0
 ---@field orient? any clip orientation.  Default: UP for pins, DOWN for sockets
----@field fn? any 
+---@field spin? any spin the clip.  Default: 0
+---@field slop? any 
 
 ---Creates a rabbit-eared clip that can snap into a slot.
 ---
@@ -15689,18 +13033,9 @@ function bosl.quantup(x, y) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/joiners.scad#module-rabbit_clip)
----@param length? any nominal clip length
----@param width? any nominal clip width
----@param thickness? any thickness of the clip "line"
----@param depth? any amount to extrude clip (give extra room for the socket, about 0.4mm)
----@param compression? any excess width at the "ears" to lock more tightly.  Default: 0.1
----@param anchor? any anchor point for clip
----@param spin? any spin the clip.  Default: 0
----@param orient? any clip orientation.  Default: UP for pins, DOWN for sockets
----@param fn? any 
----@overload fun(args: bosl.rabbit_clip.args): luacad.Shape
----@return luacad.Shape
-function bosl.rabbit_clip(length, width, thickness, depth, compression, anchor, spin, orient, fn) end
+---@param args? bosl.rabbit_clip.args|number|number[]|string
+---@return luacad.Solid
+function bosl.rabbit_clip(args) end
 
 ---@class bosl.rack.args
 ---@field [1] any `pitch`
@@ -15877,23 +13212,21 @@ function bosl.rack(pitch, teeth, thickness, backing, width, bottom, pressure_ang
 ---@return any
 function bosl.rack2d(pitch, teeth, backing, width, bottom, pressure_angle, backlash, clearance, helical, profile_shift, gear_travel, circ_pitch, diam_pitch, mod, rounding, anchor, spin) end
 
----@class bosl.rail.args
----@field [1] any `h`
----@field [2] any `l`
----@field [3] any `w`
----@field [4] any `ang`
----@field [5] any `anchor`
----@field [6] any `spin`
----@field [7] any `orient`
----@field [8] any `fn`
----@field h? any Height of slider.
+---@class bosl.rail.args: bosl.shape_args
+---@field [1] any `l`
+---@field [2] any `w`
+---@field [3] any `h`
+---@field [4] any `chamfer`
+---@field [5] any `ang`
 ---@field l? any Length (long axis) of slider.
 ---@field w? any Width of slider.
+---@field h? any Height of slider.
+---@field chamfer? any Size of chamfer at end of rail.
 ---@field ang? any Overhang angle for slider, to facilitate supportless printing.
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `BOTTOM`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
+---@field slop? any 
 
 ---Creates a V-groove rail.
 ---
@@ -15905,17 +13238,9 @@ function bosl.rack2d(pitch, teeth, backing, width, bottom, pressure_angle, backl
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/sliders.scad#module-rail)
----@param h? any Height of slider.
----@param l? any Length (long axis) of slider.
----@param w? any Width of slider.
----@param ang? any Overhang angle for slider, to facilitate supportless printing.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `BOTTOM`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.rail.args): luacad.Shape
----@return luacad.Shape
-function bosl.rail(h, l, w, ang, anchor, spin, orient, fn) end
+---@param args? bosl.rail.args|number|number[]|string
+---@return luacad.Solid
+function bosl.rail(args) end
 
 ---Returns a random integer.
 ---
@@ -16204,23 +13529,30 @@ function bosl.region_parts(region) end
 ---@return luacad.Sketch
 function bosl.regular_ngon(args) end
 
----@class bosl.regular_polyhedron.args
----@field [1] any `h`
----@field [2] any `d`
----@field [3] any `r`
----@field [4] any `name`
----@field [5] any `anchor`
----@field [6] any `spin`
----@field [7] any `orient`
----@field [8] any `fn`
----@field h? any Specify the height of the apex for a trapezohedron.  Invalid for other shapes.
----@field d? any outer radius.   Polyhedron is scaled so it has the specified outer radius.
----@field r? any outer radius.   Polyhedron is scaled so it has the specified outer radius.
+---@class bosl.regular_polyhedron.args: bosl.shape_args
+---@field [1] any `name`
 ---@field name? any Name of polyhedron to create.
+---@field index? any Index to select from polyhedron list.  Default: 0.
+---@field type? any Type of polyhedron: "platonic", "archimedean", "catalan".
+---@field faces? any Number of faces.
+---@field facetype? any Scalar or vector listing required type of faces as vertex count.  Polyhedron must have faces of every type listed and no other types.
+---@field hasfaces? any Scalar of vector list face vertex counts.  Polyhedron must have at least one of the listed types of face.
+---@field side? any Length of the smallest edge of the polyhedron.  Default: 1 (if no radius or diameter is given).
+---@field ir? any inner radius.  Polyhedron is scaled so it has the specified inner radius.
+---@field mr? any middle radius.  Polyhedron is scaled so it has the specified middle radius.
+---@field ["or"]? any outer radius.   Polyhedron is scaled so it has the specified outer radius.
+---@field r? any outer radius.   Polyhedron is scaled so it has the specified outer radius.
+---@field d? any outer radius.   Polyhedron is scaled so it has the specified outer radius.
 ---@field anchor? any Side of the origin to anchor to.  The bounding box of the polyhedron is aligned as specified.  Default: `CENTER`
----@field spin? any 
----@field orient? any 
----@field fn? any 
+---@field rounding? any Specify a rounding radius for the shape.  Note that depending on $fn the dimensions of the shape may have small dimensional errors.
+---@field ["repeat"]? any If true then repeat the children to fill all the faces.  If false use only the available children and stop.  Default: true.
+---@field facedown? any If false display the solid in native orientation.  If true orient it with a largest face down.  If set to a vertex count, orient it so a face with the specified number of vertices is down.  Default: true.
+---@field draw? any If true then draw the polyhedron.  If false, draw the children but not the polyhedron.  Default: true.
+---@field rotate_children? any If true then orient children normal to their associated face.  If false orient children to the parent coordinate system.  Default: true.
+---@field stellate? any Set to a number to erect a pyramid of that height on every face of your polyhedron.  The height is a multiple of the side length.  Default: false.
+---@field longside? any Specify the long side length for a trapezohedron.  Invalid for other shapes.
+---@field h? any Specify the height of the apex for a trapezohedron.  Invalid for other shapes.
+---@field height? any 
 
 ---Creates a regular polyhedron with optional rounding.
 ---
@@ -16320,17 +13652,9 @@ function bosl.regular_ngon(args) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/polyhedra.scad#module-regular_polyhedron)
----@param h? any Specify the height of the apex for a trapezohedron.  Invalid for other shapes.
----@param d? any outer radius.   Polyhedron is scaled so it has the specified outer radius.
----@param r? any outer radius.   Polyhedron is scaled so it has the specified outer radius.
----@param name? any Name of polyhedron to create.
----@param anchor? any Side of the origin to anchor to.  The bounding box of the polyhedron is aligned as specified.  Default: `CENTER`
----@param spin? any 
----@param orient? any 
----@param fn? any 
----@overload fun(args: bosl.regular_polyhedron.args): luacad.Shape
----@return luacad.Shape
-function bosl.regular_polyhedron(h, d, r, name, anchor, spin, orient, fn) end
+---@param args? bosl.regular_polyhedron.args|number|number[]|string
+---@return luacad.Solid
+function bosl.regular_polyhedron(args) end
 
 ---Returns info used to create a regular polyhedron.
 ---
@@ -16748,7 +14072,7 @@ function bosl.reverse_polygon(poly) end
 ---@return any
 function bosl.right(x, p) end
 
----@class bosl.right_half.args
+---@class bosl.right_half.args: bosl.shape_args
 ---@field [1] any `s`
 ---@field [2] any `x`
 ---@field [3] any `planar`
@@ -16773,13 +14097,9 @@ function bosl.right(x, p) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/partitions.scad#functionmodule-right_half)
----@param s? any Mask size to use.  Use a number larger than twice your object's largest axis.  If you make this too large, OpenSCAD's preview rendering may display the wrong half.  (Module version)  Default: 100
----@param x? any The X coordinate of the cut-plane.  Default: 0
----@param planar? any If true, perform a 2D operation.  (Module version)  Default: false.
----@param p? any VNF, region or path to slice (function version)
----@overload fun(args: bosl.right_half.args): any
----@return any
-function bosl.right_half(s, x, planar, p) end
+---@param args? bosl.right_half.args|number|number[]|string
+---@return luacad.Shape
+function bosl.right_half(args) end
 
 ---@class bosl.right_triangle.args: bosl.shape_args
 ---@field [1] any `size`
@@ -17025,21 +14345,17 @@ function bosl.ring_gear(circ_pitch, teeth, thickness, backing, pressure_angle, h
 ---@return luacad.Shape
 function bosl.ring_gear2d(circ_pitch, teeth, backing, pressure_angle, helical, profile_shift, clearance, backlash, or_, od, width, pitch, diam_pitch, mod, atype, gear_spin, shorten, anchor, spin) end
 
----@class bosl.robertson_mask.args
+---@class bosl.robertson_mask.args: bosl.shape_args
 ---@field [1] any `size`
 ---@field [2] any `extra`
 ---@field [3] any `ang`
----@field [4] any `l`
----@field [5] any `anchor`
----@field [6] any `spin`
----@field [7] any `orient`
 ---@field size? any The size of the square drive, as an integer from 0 to 4.
 ---@field extra? any Extra length of drive mask to create.
 ---@field ang? any taper angle of each face.  Default: 2.5
----@field l? any 
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: TOP
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
+---@field slop? any 
 
 ---Creates a mask for a Robertson/Square drive recess.
 ---
@@ -17054,16 +14370,9 @@ function bosl.ring_gear2d(circ_pitch, teeth, backing, pressure_angle, helical, p
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/screw_drive.scad#module-robertson_mask)
----@param size? any The size of the square drive, as an integer from 0 to 4.
----@param extra? any Extra length of drive mask to create.
----@param ang? any taper angle of each face.  Default: 2.5
----@param l? any 
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: TOP
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@overload fun(args: bosl.robertson_mask.args): luacad.Shape
----@return luacad.Shape
-function bosl.robertson_mask(size, extra, ang, l, anchor, spin, orient) end
+---@param args? bosl.robertson_mask.args|number|number[]|string
+---@return luacad.Solid
+function bosl.robertson_mask(args) end
 
 ---Finds a root of the given continuous function.
 ---
@@ -17643,80 +14952,69 @@ function bosl.round_corners(path, method, radius, r, cut, joint, width, k, close
 ---@return any
 function bosl.rounded_prism(bottom, top, height, h, l, joint_top, joint_bot, joint_sides, k, k_top, k_bot, k_sides, splinesteps, debug, convexity) end
 
----@class bosl.rounding_angled_corner_mask.args
+---@class bosl.rounding_angled_corner_mask.args: bosl.shape_args
 ---@field [1] any `r`
 ---@field [2] any `ang`
 ---@field [3] any `d`
----@field [4] any `style`
----@field [5] any `excess`
+---@field [4] any `anchor`
+---@field [5] any `spin`
+---@field [6] any `orient`
 ---@field r? any 
 ---@field ang? any 
 ---@field d? any 
----@field style? any 
----@field excess? any 
+---@field anchor? any 
+---@field spin? any 
+---@field orient? any 
 
----@param r? any 
----@param ang? any 
----@param d? any 
----@param style? any 
----@param excess? any 
----@overload fun(args: bosl.rounding_angled_corner_mask.args): any
----@return any
-function bosl.rounding_angled_corner_mask(r, ang, d, style, excess) end
+---@param args? bosl.rounding_angled_corner_mask.args|number|number[]|string
+---@return luacad.Solid
+function bosl.rounding_angled_corner_mask(args) end
 
----@class bosl.rounding_angled_edge_mask.args
----@field [1] any `l`
+---@class bosl.rounding_angled_edge_mask.args: bosl.shape_args
+---@field [1] any `h`
 ---@field [2] any `r`
----@field [3] any `ang`
----@field [4] any `r1`
----@field [5] any `r2`
----@field [6] any `excess`
----@field [7] any `d1`
----@field [8] any `d2`
----@field [9] any `d`
----@field [10] any `length`
----@field [11] any `h`
----@field [12] any `height`
----@field l? any 
+---@field [3] any `r1`
+---@field [4] any `r2`
+---@field [5] any `d`
+---@field [6] any `d1`
+---@field [7] any `d2`
+---@field [8] any `ang`
+---@field [9] any `anchor`
+---@field [10] any `spin`
+---@field [11] any `orient`
+---@field [12] any `l`
+---@field [13] any `height`
+---@field [14] any `length`
+---@field h? any 
 ---@field r? any 
----@field ang? any 
 ---@field r1? any 
 ---@field r2? any 
----@field excess? any 
+---@field d? any 
 ---@field d1? any 
 ---@field d2? any 
----@field d? any 
----@field length? any 
----@field h? any 
+---@field ang? any 
+---@field anchor? any 
+---@field spin? any 
+---@field orient? any 
+---@field l? any 
 ---@field height? any 
+---@field length? any 
 
----@param l? any 
----@param r? any 
----@param ang? any 
----@param r1? any 
----@param r2? any 
----@param excess? any 
----@param d1? any 
----@param d2? any 
----@param d? any 
----@param length? any 
----@param h? any 
----@param height? any 
----@overload fun(args: bosl.rounding_angled_edge_mask.args): any
----@return any
-function bosl.rounding_angled_edge_mask(l, r, ang, r1, r2, excess, d1, d2, d, length, h, height) end
+---@param args? bosl.rounding_angled_edge_mask.args|number|number[]|string
+---@return luacad.Solid
+function bosl.rounding_angled_edge_mask(args) end
 
----@class bosl.rounding_corner_mask.args
+---@class bosl.rounding_corner_mask.args: bosl.shape_args
 ---@field [1] any `r`
 ---@field [2] any `ang`
----@field [3] any `d`
----@field [4] any `style`
----@field [5] any `excess`
 ---@field r? any Radius of corner rounding.
 ---@field ang? any Angle of corner (measured around the z axis).  Default: 90
 ---@field d? any Diameter of corner rounding.
 ---@field style? any The style of the sphere cutout's construction. One of "orig", "aligned", "stagger", "octa", or "icosa".  Default: "octa"
 ---@field excess? any Extra size for the mask.  Defaults: 0.1
+---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
+---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
+---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
 
 ---Creates a shape to round 90° corners.
 ---
@@ -17731,22 +15029,19 @@ function bosl.rounding_angled_edge_mask(l, r, ang, r1, r2, excess, d1, d2, d, le
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/masks3d.scad#module-rounding_corner_mask)
----@param r? any Radius of corner rounding.
----@param ang? any Angle of corner (measured around the z axis).  Default: 90
----@param d? any Diameter of corner rounding.
----@param style? any The style of the sphere cutout's construction. One of "orig", "aligned", "stagger", "octa", or "icosa".  Default: "octa"
----@param excess? any Extra size for the mask.  Defaults: 0.1
----@overload fun(args: bosl.rounding_corner_mask.args): luacad.Shape
----@return luacad.Shape
-function bosl.rounding_corner_mask(r, ang, d, style, excess) end
+---@param args? bosl.rounding_corner_mask.args|number|number[]|string
+---@return luacad.Solid
+function bosl.rounding_corner_mask(args) end
 
----@class bosl.rounding_cylinder_mask.args
+---@class bosl.rounding_cylinder_mask.args: bosl.shape_args
 ---@field [1] any `r`
 ---@field [2] any `rounding`
----@field [3] any `d`
 ---@field r? any Radius of cylinder.
 ---@field rounding? any Radius of the edge rounding.
 ---@field d? any Diameter of cylinder.
+---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
+---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
+---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
 
 ---Creates a shape to round the end of a cylinder.
 ---
@@ -17761,26 +15056,14 @@ function bosl.rounding_corner_mask(r, ang, d, style, excess) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/masks3d.scad#module-rounding_cylinder_mask)
----@param r? any Radius of cylinder.
----@param rounding? any Radius of the edge rounding.
----@param d? any Diameter of cylinder.
----@overload fun(args: bosl.rounding_cylinder_mask.args): luacad.Shape
----@return luacad.Shape
-function bosl.rounding_cylinder_mask(r, rounding, d) end
+---@param args? bosl.rounding_cylinder_mask.args|number|number[]|string
+---@return luacad.Solid
+function bosl.rounding_cylinder_mask(args) end
 
----@class bosl.rounding_edge_mask.args
+---@class bosl.rounding_edge_mask.args: bosl.shape_args
 ---@field [1] any `l`
 ---@field [2] any `r`
 ---@field [3] any `ang`
----@field [4] any `r1`
----@field [5] any `r2`
----@field [6] any `excess`
----@field [7] any `d1`
----@field [8] any `d2`
----@field [9] any `d`
----@field [10] any `length`
----@field [11] any `h`
----@field [12] any `height`
 ---@field l? any Length of mask.  Default: $edge_length if defined
 ---@field r? any Radius of the rounding.
 ---@field ang? any Angle between faces for rounding.  Default: $edge_angle if defined, otherwise 90
@@ -17790,9 +15073,19 @@ function bosl.rounding_cylinder_mask(r, rounding, d) end
 ---@field d1? any Bottom diameter of rounding.
 ---@field d2? any Top diameter of rounding.
 ---@field d? any Diameter of the rounding.
+---@field r? any Radius of the rounding.
 ---@field length? any Length of mask.  Default: $edge_length if defined
 ---@field h? any Length of mask.  Default: $edge_length if defined
 ---@field height? any Length of mask.  Default: $edge_length if defined
+---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
+---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
+---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
+---@field rounding? any Radius of roundong along ends.  Default: 0
+---@field rounding1? any Radius of rounding along bottom end
+---@field rounding2? any Radius of rounding along top end
+---@field chamfer? any Chamfer size of end chamfers.  Default: 0
+---@field chamfer1? any Chamfer size of chamfer at bottom end
+---@field chamfer2? any Chamfer size of chamfer at top end
 
 ---Creates a shape to round a 90° edge.
 ---
@@ -17817,31 +15110,21 @@ function bosl.rounding_cylinder_mask(r, rounding, d) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/masks3d.scad#module-rounding_edge_mask)
----@param l? any Length of mask.  Default: $edge_length if defined
----@param r? any Radius of the rounding.
----@param ang? any Angle between faces for rounding.  Default: $edge_angle if defined, otherwise 90
----@param r1? any Bottom radius of rounding.
----@param r2? any Top radius of rounding.
----@param excess? any Extra size for the mask.  Defaults: 0.1
----@param d1? any Bottom diameter of rounding.
----@param d2? any Top diameter of rounding.
----@param d? any Diameter of the rounding.
----@param length? any Length of mask.  Default: $edge_length if defined
----@param h? any Length of mask.  Default: $edge_length if defined
----@param height? any Length of mask.  Default: $edge_length if defined
----@overload fun(args: bosl.rounding_edge_mask.args): luacad.Shape
----@return luacad.Shape
-function bosl.rounding_edge_mask(l, r, ang, r1, r2, excess, d1, d2, d, length, h, height) end
+---@param args? bosl.rounding_edge_mask.args|number|number[]|string
+---@return luacad.Solid
+function bosl.rounding_edge_mask(args) end
 
----@class bosl.rounding_hole_mask.args
+---@class bosl.rounding_hole_mask.args: bosl.shape_args
 ---@field [1] any `r`
 ---@field [2] any `rounding`
 ---@field [3] any `excess`
----@field [4] any `d`
 ---@field r? any Radius of hole.
 ---@field rounding? any Radius of the rounding.
 ---@field excess? any The extra thickness of the mask.  Default: `0.1`.
 ---@field d? any Diameter of hole to rounding.
+---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
+---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
+---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
 
 ---Creates a shape to round the edge of a round hole.
 ---
@@ -17856,13 +15139,9 @@ function bosl.rounding_edge_mask(l, r, ang, r1, r2, excess, d1, d2, d, length, h
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/masks3d.scad#module-rounding_hole_mask)
----@param r? any Radius of hole.
----@param rounding? any Radius of the rounding.
----@param excess? any The extra thickness of the mask.  Default: `0.1`.
----@param d? any Diameter of hole to rounding.
----@overload fun(args: bosl.rounding_hole_mask.args): luacad.Shape
----@return luacad.Shape
-function bosl.rounding_hole_mask(r, rounding, excess, d) end
+---@param args? bosl.rounding_hole_mask.args|number|number[]|string
+---@return luacad.Solid
+function bosl.rounding_hole_mask(args) end
 
 ---@class bosl.ruler.args
 ---@field [1] any `length`
@@ -17961,20 +15240,23 @@ function bosl.scale(v, cp, p) end
 ---@field length? any length of screw (in mm)
 ---@field l? any length of screw (in mm)
 ---@field thread_len? any length of threaded portion of screw (in mm), for making partly threaded screws.  Default: fully threaded
----@field details? any toggle some details in rendering.  Default: true
 ---@field tolerance? any screw tolerance.  Determines actual screw thread geometry based on nominal sizing.  See [tolerance](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#subsection-tolerance). Default is "2A" for UTS and "6g" for ISO.
----@field blunt_start? any if true and hole is threaded, create blunt start threads.  Default: true
+---@field details? any toggle some details in rendering.  Default: true
 ---@field undersize? any amount to decrease screw diameter, a scalar to apply to all parts, or a 2-vector to control shaft and head.  Replaces rather than adding to the head_oversize value in a screw specification.
 ---@field shaft_undersize? any amount to decrease diameter of the shaft of screw; replaces rather than adding to the shaft_oversize value in a screw specification.
 ---@field head_undersize? any amount to decrease the head diameter of the screw; replaces rather than adding to the head_oversize value in a screw specification.
----@field bevel? any bevel both ends of the threaded section.
----@field bevel1? any bevel bottom end of screw.  Default: true
----@field bevel2? any bevel top end of threaded section.  Default: true for fully threaded or unthreaded headless, false otherwise
 ---@field atype? any anchor type, one of "screw", "head", "shaft", "threads", "shank"
 ---@field anchor? any Translate so anchor point on the shaft is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
+---@field bevel? any bevel both ends of the threaded section.
+---@field bevel1? any bevel bottom end of screw.  Default: true
+---@field bevel2? any bevel top end of threaded section.  Default: true for fully threaded or unthreaded headless, false otherwise
+---@field bevelsize? any 
+---@field blunt_start? any if true and hole is threaded, create blunt start threads.  Default: true
+---@field blunt_start1? any if true and hole is threaded, create blunt start threads at bottom end.
+---@field blunt_start2? any if true and hole is threaded, create blunt start threads top end.
+---@field slop? any 
 
 ---Creates a standard screw with optional tolerances.
 ---
@@ -18002,39 +15284,22 @@ function bosl.scale(v, cp, p) end
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#module-screw)
 ---@param args? bosl.screw.args|number|number[]|string
----@return luacad.Shape
+---@return luacad.Solid
 function bosl.screw(args) end
 
 ---@class bosl.screw_head.args: bosl.shape_args
----@field spec? any 
+---@field name? any 
 ---@field head? any 
 ---@field drive? any 
 ---@field thread? any 
 ---@field drive_size? any 
----@field length? any 
----@field l? any 
----@field thread_len? any 
----@field shank? any 
----@field details? any 
----@field tolerance? any 
----@field blunt_start? any 
----@field undersize? any 
----@field shaft_undersize? any 
----@field head_undersize? any 
----@field oversize? any 
----@field hole_oversize? any 
+---@field shaft_oversize? any 
 ---@field head_oversize? any 
+---@field details? any 
 ---@field counterbore? any 
+---@field flat_height? any 
 ---@field teardrop? any 
----@field bevel? any 
----@field bevel1? any 
----@field bevel2? any 
----@field atype? any 
----@field anchor? any 
----@field spin? any 
----@field orient? any 
 ---@field slop? any 
----@field fn? any 
 
 ---Creates a screw head.
 ---
@@ -18060,21 +15325,26 @@ function bosl.screw_head(args) end
 ---@field spec? any screw specification, e.g. "M5x1" or "#8-32".  See [screw naming](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#subsection-screw-naming).  This can also be a screw specification structure of the form produced by {{screw_info()}}.
 ---@field head? any head type.  See [screw heads](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#subsection-screw-heads)  Default: none
 ---@field thread? any thread type or specification for threaded masks, true to make a threaded mask with the standard threads, or false to make an unthreaded mask.  See [screw pitch](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#subsection-standard-screw-pitch). Default: false
----@field tolerance? any threading or clearance hole tolerance.  For internal threads, detrmines actual thread geometry based on nominal sizing.  See [tolerance](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#subsection-tolerance). Default is "2B" for UTS and 6H for ISO.  For clearance holes, determines how much clearance to add.  Default is "normal".
----@field blunt_start? any if true and hole is threaded, create blunt start threads.  Default: true
 ---@field oversize? any amount to increase diameter of the screw hole (hole and countersink).  A scalar or length 2 vector.  Default: use computed tolerance
 ---@field hole_oversize? any amount to increase diameter of the hole.  Overrides the use of tolerance and replaces any settings given in the screw specification.
 ---@field head_oversize? any amount to increase diameter of head.  Overrides the user of tolerance and replaces any settings given in the screw specification.
+---@field length? any 
+---@field l? any 
+---@field thread_len? any 
+---@field tolerance? any threading or clearance hole tolerance.  For internal threads, detrmines actual thread geometry based on nominal sizing.  See [tolerance](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#subsection-tolerance). Default is "2B" for UTS and 6H for ISO.  For clearance holes, determines how much clearance to add.  Default is "normal".
 ---@field counterbore? any set to length of counterbore, or true to make a counterbore equal to head height.  Default: false for flat heads and headless, true otherwise
 ---@field teardrop? any If true, adds a teardrop profile to the hole for 3d printability of horizontal holes. If numeric, specifies the proportional extra distance of the teardrop flat top from the screw center, or set to "max" for a pointed teardrop. Default: false
 ---@field bevel? any if true create bevel at both ends of hole.  Default: see below
 ---@field bevel1? any if true create bevel at bottom end of hole.  Default: false
 ---@field bevel2? any if true create bevel at top end of hole.     Default: true when tolerance="self tap", false otherwise
+---@field blunt_start? any if true and hole is threaded, create blunt start threads.  Default: true
+---@field blunt_start1? any if true and hole is threaded, create blunt start threads at bottom end.
+---@field blunt_start2? any if true and hole is threaded, create blunt start threads top end.
 ---@field atype? any anchor type, one of "screw", "head", "shaft", "threads", "shank"
 ---@field anchor? any Translate so anchor point on the shaft is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
+---@field slop? any 
 
 ---Creates a screw hole.
 ---
@@ -18117,21 +15387,8 @@ function bosl.screw_head(args) end
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#module-screw_hole)
 ---@param args? bosl.screw_hole.args|number|number[]|string
----@return luacad.Shape
+---@return luacad.Solid
 function bosl.screw_hole(args) end
-
----@class bosl.screw_info.args: bosl.shape_args
----@field [1] any `head`
----@field [2] any `drive`
----@field head? any head type.  See [screw heads](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#subsection-screw-heads)  Default: none
----@field drive? any drive type.  See [screw heads](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#subsection-screw-heads) Default: none
----@field thread? any thread type or specification. See [screw pitch](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#subsection-standard-screw-pitch). Default: "coarse"
----@field drive_size? any size of drive recess to override computed value
----@field head_oversize? any amount to increase head diameter for countersink holes.  Default: 0
----@field anchor? any 
----@field spin? any 
----@field orient? any 
----@field fn? any 
 
 ---Returns the dimensions and other info for the given screw.
 ---
@@ -18151,9 +15408,15 @@ function bosl.screw_hole(args) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#function-screw_info)
----@param args? bosl.screw_info.args|number|number[]|string
----@return luacad.Shape
-function bosl.screw_info(args) end
+---@param name? any screw specification, e.g. "M5x1" or "#8-32".  See [screw naming](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#subsection-screw-naming).
+---@param head? any head type.  See [screw heads](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#subsection-screw-heads)  Default: none
+---@param drive? any drive type.  See [screw heads](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#subsection-screw-heads) Default: none
+---@param thread? any thread type or specification. See [screw pitch](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#subsection-standard-screw-pitch). Default: "coarse"
+---@param drive_size? any size of drive recess to override computed value
+---@param shaft_oversize? any amount to increase screw diameter for clearance holes.  Default: 0
+---@param head_oversize? any amount to increase head diameter for countersink holes.  Default: 0
+---@return any
+function bosl.screw_info(name, head, drive, thread, drive_size, shaft_oversize, head_oversize) end
 
 ---Find smallest distance between two line semgnets.
 ---
@@ -18266,10 +15529,12 @@ function bosl.set_union(a, b) end
 function bosl.shell2d(args) end
 
 ---@class bosl.shoulder_screw.args: bosl.shape_args
----@field spec? any screw specification to define the thread size
+---@field [1] any `s`
+---@field [2] any `d`
+---@field [3] any `length`
+---@field s? any screw system to use, case insensitive, either "ISO", "UTS", "english" or "metric", or a screw name or specification.  See [screw naming](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#subsection-screw-naming).
 ---@field d? any nominal shoulder diameter in mm for ISO or inches for UTS
 ---@field length? any length of the shoulder (in mm)
----@field l? any 
 ---@field head? any 
 ---@field thread_len? any length of threads
 ---@field tolerance? any screw tolerance.  Determines actual screw thread geometry based on nominal sizing.  See [tolerance](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#subsection-tolerance). Default is "2A" for UTS and "6g" for ISO.
@@ -18277,14 +15542,18 @@ function bosl.shell2d(args) end
 ---@field drive? any drive type.  See [screw heads](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#subsection-screw-heads) set to "none" for no drive.  Default: "hex"
 ---@field drive_size? any size of the drive recess
 ---@field thread? any thread type or specification. See [screw pitch](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#subsection-standard-screw-pitch). Default: "coarse"
----@field shank? any 
----@field details? any 
+---@field undersize? any 
+---@field shaft_undersize? any 
+---@field head_undersize? any 
+---@field shoulder_undersize? any 
+---@field blunt_start? any 
+---@field blunt_start1? any 
+---@field blunt_start2? any 
 ---@field atype? any 
 ---@field anchor? any 
----@field spin? any 
 ---@field orient? any 
+---@field spin? any 
 ---@field slop? any 
----@field fn? any 
 
 ---Creates a shoulder screw.
 ---
@@ -18315,7 +15584,7 @@ function bosl.shell2d(args) end
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#module-shoulder_screw)
 ---@param args? bosl.shoulder_screw.args|number|number[]|string
----@return luacad.Shape
+---@return luacad.Solid
 function bosl.shoulder_screw(args) end
 
 ---@class bosl.show_all.args
@@ -18740,27 +16009,20 @@ function bosl.slice(list, start, end_) end
 ---@return any
 function bosl.slice_profiles(profiles, slices, closed) end
 
----@class bosl.slider.args
----@field [1] any `h`
----@field [2] any `l`
----@field [3] any `w`
----@field [4] any `wall`
----@field [5] any `base`
----@field [6] any `ang`
----@field [7] any `anchor`
----@field [8] any `spin`
----@field [9] any `orient`
----@field [10] any `fn`
----@field h? any Height of slider.
+---@class bosl.slider.args: bosl.shape_args
+---@field [1] any `l`
+---@field [2] any `w`
+---@field [3] any `h`
 ---@field l? any Length (long axis) of slider.
 ---@field w? any Width of slider.
----@field wall? any Width of wall behind each side of the slider.
+---@field h? any Height of slider.
 ---@field base? any Height of slider base.
+---@field wall? any Width of wall behind each side of the slider.
 ---@field ang? any Overhang angle for slider, to facilitate supportless printig.
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
+---@field slop? any 
 
 ---Creates a V-groove slider.
 ---
@@ -18772,19 +16034,9 @@ function bosl.slice_profiles(profiles, slices, closed) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/sliders.scad#module-slider)
----@param h? any Height of slider.
----@param l? any Length (long axis) of slider.
----@param w? any Width of slider.
----@param wall? any Width of wall behind each side of the slider.
----@param base? any Height of slider base.
----@param ang? any Overhang angle for slider, to facilitate supportless printig.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.slider.args): luacad.Shape
----@return luacad.Shape
-function bosl.slider(h, l, w, wall, base, ang, anchor, spin, orient, fn) end
+---@param args? bosl.slider.args|number|number[]|string
+---@return luacad.Solid
+function bosl.slider(args) end
 
 ---Create a smoothed path passing through all the points of a given path, or passing through all the segment midpoint tangents.
 ---
@@ -18838,16 +16090,8 @@ function bosl.slider(h, l, w, wall, base, ang, anchor, spin, orient, fn) end
 ---@return any
 function bosl.smooth_path(path, tangents, size, relsize, method, splinesteps, uniform, closed) end
 
----@class bosl.snap_lock.args
+---@class bosl.snap_lock.args: bosl.shape_args
 ---@field [1] any `thick`
----@field [2] any `snaplen`
----@field [3] any `snapdiam`
----@field [4] any `layerheight`
----@field [5] any `foldangle`
----@field [6] any `hingegap`
----@field [7] any `anchor`
----@field [8] any `spin`
----@field [9] any `orient`
 ---@field thick? any Thickness in mm of the material to make the hinge in.
 ---@field snaplen? any Length of locking snaps.
 ---@field snapdiam? any Diameter/width of locking snaps.
@@ -18868,138 +16112,29 @@ function bosl.smooth_path(path, tangents, size, relsize, method, splinesteps, un
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/hinges.scad#module-snap_lock)
----@param thick? any Thickness in mm of the material to make the hinge in.
----@param snaplen? any Length of locking snaps.
----@param snapdiam? any Diameter/width of locking snaps.
----@param layerheight? any The expected printing layer height in mm.
----@param foldangle? any The interior angle in degrees of the joint to be created with the hinge.  Default: 90
----@param hingegap? any Size in mm of the gap at the bottom of the hinge, to make room for folding.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@overload fun(args: bosl.snap_lock.args): luacad.Shape
----@return luacad.Shape
-function bosl.snap_lock(thick, snaplen, snapdiam, layerheight, foldangle, hingegap, anchor, spin, orient) end
+---@param args? bosl.snap_lock.args|number|number[]|string
+---@return luacad.Solid
+function bosl.snap_lock(args) end
 
----@class bosl.snap_pin.args
----@field [1] any `size`
----@field [2] any `h`
----@field [3] any `l`
----@field [4] any `w`
----@field [5] any `d`
----@field [6] any `od`
----@field [7] any `id`
----@field [8] any `length`
----@field [9] any `width`
----@field [10] any `height`
----@field [11] any `thickness`
----@field [12] any `thick`
----@field [13] any `wall`
----@field [14] any `strut`
----@field [15] any `base`
----@field [16] any `ang`
----@field [17] any `angle`
----@field [18] any `slide`
----@field [19] any `n`
----@field [20] any `r`
----@field [21] any `extents`
----@field [22] any `bracing`
----@field [23] any `clipthick`
----@field [24] any `shaft`
----@field [25] any `shaft_len`
----@field [26] any `depth`
----@field [27] any `trade_size`
----@field [28] any `tab`
----@field [29] any `tabwall`
----@field [30] any `max_bridge`
----@field [31] any `wirediam`
----@field [32] any `path`
----@field [33] any `cubes`
----@field [34] any `gaps`
----@field [35] any `segs`
----@field [36] any `offset`
----@field [37] any `inner`
----@field [38] any `arm_height`
----@field [39] any `layerheight`
----@field [40] any `foldangle`
----@field [41] any `hingegap`
----@field [42] any `neck_d`
----@field [43] any `thread_od`
----@field [44] any `support_d`
----@field [45] any `pitch`
----@field [46] any `tolerance`
----@field [47] any `neck_od`
----@field [48] any `texture`
----@field [49] any `support`
----@field [50] any `name`
----@field [51] any `nub_depth`
----@field [52] any `slot`
----@field [53] any `compression`
----@field [54] any `lev`
----@field [55] any `anchor`
----@field [56] any `spin`
----@field [57] any `orient`
----@field [58] any `fn`
----@field [59] any `cone`
+---@class bosl.snap_pin.args: bosl.shape_args
 ---@field size? any 
----@field h? any 
----@field l? any 
----@field w? any 
----@field d? any 
----@field od? any 
----@field id? any 
----@field length? any 
----@field width? any 
----@field height? any 
----@field thickness? any 
----@field thick? any 
----@field wall? any 
----@field strut? any 
----@field base? any 
----@field ang? any 
----@field angle? any 
----@field slide? any 
----@field n? any 
 ---@field r? any 
----@field extents? any 
----@field bracing? any 
----@field clipthick? any 
----@field shaft? any 
----@field shaft_len? any 
----@field depth? any 
----@field trade_size? any 
----@field tab? any 
----@field tabwall? any 
----@field max_bridge? any 
----@field wirediam? any 
----@field path? any 
----@field cubes? any 
----@field gaps? any 
----@field segs? any 
----@field offset? any 
----@field inner? any 
----@field arm_height? any 
----@field layerheight? any 
----@field foldangle? any 
----@field hingegap? any 
----@field neck_d? any 
----@field thread_od? any 
----@field support_d? any 
----@field pitch? any 
----@field tolerance? any 
----@field neck_od? any 
----@field texture? any 
----@field support? any 
----@field name? any 
+---@field radius? any 
+---@field d? any 
+---@field diameter? any 
+---@field l? any 
+---@field length? any 
 ---@field nub_depth? any 
----@field slot? any 
----@field compression? any 
----@field lev? any 
+---@field snap? any 
+---@field thickness? any 
+---@field clearance? any 
+---@field preload? any 
+---@field pointed? any 
 ---@field anchor? any 
 ---@field spin? any 
 ---@field orient? any 
----@field fn? any 
----@field cone? any 
+---@field center? any 
+---@field slop? any 
 
 ---Creates a snap-pin that can slot into a {{snap_pin_socket()}} to join two parts.
 ---
@@ -19024,90 +16159,28 @@ function bosl.snap_lock(thick, snaplen, snapdiam, layerheight, foldangle, hingeg
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/joiners.scad#module-snap_pin)
----@param size? any 
----@param h? any 
----@param l? any 
----@param w? any 
----@param d? any 
----@param od? any 
----@param id? any 
----@param length? any 
----@param width? any 
----@param height? any 
----@param thickness? any 
----@param thick? any 
----@param wall? any 
----@param strut? any 
----@param base? any 
----@param ang? any 
----@param angle? any 
----@param slide? any 
----@param n? any 
----@param r? any 
----@param extents? any 
----@param bracing? any 
----@param clipthick? any 
----@param shaft? any 
----@param shaft_len? any 
----@param depth? any 
----@param trade_size? any 
----@param tab? any 
----@param tabwall? any 
----@param max_bridge? any 
----@param wirediam? any 
----@param path? any 
----@param cubes? any 
----@param gaps? any 
----@param segs? any 
----@param offset? any 
----@param inner? any 
----@param arm_height? any 
----@param layerheight? any 
----@param foldangle? any 
----@param hingegap? any 
----@param neck_d? any 
----@param thread_od? any 
----@param support_d? any 
----@param pitch? any 
----@param tolerance? any 
----@param neck_od? any 
----@param texture? any 
----@param support? any 
----@param name? any 
----@param nub_depth? any 
----@param slot? any 
----@param compression? any 
----@param lev? any 
----@param anchor? any 
----@param spin? any 
----@param orient? any 
----@param fn? any 
----@param cone? any 
----@overload fun(args: bosl.snap_pin.args): luacad.Shape
----@return luacad.Shape
-function bosl.snap_pin(size, h, l, w, d, od, id, length, width, height, thickness, thick, wall, strut, base, ang, angle, slide, n, r, extents, bracing, clipthick, shaft, shaft_len, depth, trade_size, tab, tabwall, max_bridge, wirediam, path, cubes, gaps, segs, offset, inner, arm_height, layerheight, foldangle, hingegap, neck_d, thread_od, support_d, pitch, tolerance, neck_od, texture, support, name, nub_depth, slot, compression, lev, anchor, spin, orient, fn, cone) end
+---@param args? bosl.snap_pin.args|number|number[]|string
+---@return luacad.Solid
+function bosl.snap_pin(args) end
 
----@class bosl.snap_pin_socket.args
+---@class bosl.snap_pin_socket.args: bosl.shape_args
 ---@field [1] any `size`
----@field [2] any `l`
----@field [3] any `d`
----@field [4] any `length`
----@field [5] any `r`
----@field [6] any `nub_depth`
----@field [7] any `anchor`
----@field [8] any `spin`
----@field [9] any `orient`
----@field [10] any `fn`
 ---@field size? any text string to select from a list of predefined sizes, one of "standard", "medium", "small", or "tiny".
----@field l? any length of the pin
----@field d? any diameter of the pin
----@field length? any length of the pin
 ---@field r? any radius of the pin
+---@field radius? any radius of the pin
+---@field l? any length of the pin
+---@field length? any length of the pin
+---@field d? any diameter of the pin
+---@field diameter? any diameter of the pin
 ---@field nub_depth? any the distance of the nub from the base of the pin
+---@field snap? any how much snap the pin provides (the nub projection)
+---@field fixed? any if true the pin cannot rotate, if false it can.  Default: true
+---@field pointed? any set to true to get a pointed pin, false to get one with a rounded end.  Default: true
+---@field fins? any if true supporting fins are included.  Default: false
 ---@field anchor? any 
 ---@field spin? any 
 ---@field orient? any 
----@field fn? any 
+---@field slop? any 
 
 ---Creates a snap-pin socket for a {{snap_pin()}} to slot into.
 ---
@@ -19129,30 +16202,12 @@ function bosl.snap_pin(size, h, l, w, d, od, id, length, width, height, thicknes
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/joiners.scad#module-snap_pin_socket)
----@param size? any text string to select from a list of predefined sizes, one of "standard", "medium", "small", or "tiny".
----@param l? any length of the pin
----@param d? any diameter of the pin
----@param length? any length of the pin
----@param r? any radius of the pin
----@param nub_depth? any the distance of the nub from the base of the pin
----@param anchor? any 
----@param spin? any 
----@param orient? any 
----@param fn? any 
----@overload fun(args: bosl.snap_pin_socket.args): luacad.Shape
----@return luacad.Shape
-function bosl.snap_pin_socket(size, l, d, length, r, nub_depth, anchor, spin, orient, fn) end
+---@param args? bosl.snap_pin_socket.args|number|number[]|string
+---@return luacad.Solid
+function bosl.snap_pin_socket(args) end
 
----@class bosl.snap_socket.args
+---@class bosl.snap_socket.args: bosl.shape_args
 ---@field [1] any `thick`
----@field [2] any `snaplen`
----@field [3] any `snapdiam`
----@field [4] any `layerheight`
----@field [5] any `foldangle`
----@field [6] any `hingegap`
----@field [7] any `anchor`
----@field [8] any `spin`
----@field [9] any `orient`
 ---@field thick? any Thickness in mm of the material to make the hinge in.
 ---@field snaplen? any Length of locking snaps.
 ---@field snapdiam? any Diameter/width of locking snaps.
@@ -19173,31 +16228,14 @@ function bosl.snap_pin_socket(size, l, d, length, r, nub_depth, anchor, spin, or
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/hinges.scad#module-snap_socket)
----@param thick? any Thickness in mm of the material to make the hinge in.
----@param snaplen? any Length of locking snaps.
----@param snapdiam? any Diameter/width of locking snaps.
----@param layerheight? any The expected printing layer height in mm.
----@param foldangle? any The interior angle in degrees of the joint to be created with the hinge.  Default: 90
----@param hingegap? any Size in mm of the gap at the bottom of the hinge, to make room for folding.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@overload fun(args: bosl.snap_socket.args): luacad.Shape
----@return luacad.Shape
-function bosl.snap_socket(thick, snaplen, snapdiam, layerheight, foldangle, hingegap, anchor, spin, orient) end
+---@param args? bosl.snap_socket.args|number|number[]|string
+---@return luacad.Solid
+function bosl.snap_socket(args) end
 
----@class bosl.sp_cap.args
+---@class bosl.sp_cap.args: bosl.shape_args
 ---@field [1] any `diam`
 ---@field [2] any `type`
 ---@field [3] any `wall`
----@field [4] any `style`
----@field [5] any `top_adj`
----@field [6] any `bot_adj`
----@field [7] any `texture`
----@field [8] any `height`
----@field [9] any `anchor`
----@field [10] any `spin`
----@field [11] any `orient`
 ---@field diam? any nominal outer diameter of threads
 ---@field type? any thread type, one of 400, 410 and 415
 ---@field wall? any wall thickness
@@ -19205,10 +16243,10 @@ function bosl.snap_socket(thick, snaplen, snapdiam, layerheight, foldangle, hing
 ---@field top_adj? any Amount to reduce top space in the cap, which means it doesn't screw down as far.  Default: 0
 ---@field bot_adj? any Amount to reduce extension of cap at the bottom, which also means it doesn't screw down as far.  Default: 0
 ---@field texture? any texture for outside of cap, one of "knurled", "ribbed" or "none.  Default: "none"
----@field height? any 
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
+---@field slop? any 
 
 ---Creates an SPI threaded bottle cap.
 ---
@@ -19243,20 +16281,9 @@ function bosl.snap_socket(thick, snaplen, snapdiam, layerheight, foldangle, hing
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/bottlecaps.scad#module-sp_cap)
----@param diam? any nominal outer diameter of threads
----@param type? any thread type, one of 400, 410 and 415
----@param wall? any wall thickness
----@param style? any Either "L" or "M" to specify the thread style.  Default: "L"
----@param top_adj? any Amount to reduce top space in the cap, which means it doesn't screw down as far.  Default: 0
----@param bot_adj? any Amount to reduce extension of cap at the bottom, which also means it doesn't screw down as far.  Default: 0
----@param texture? any texture for outside of cap, one of "knurled", "ribbed" or "none.  Default: "none"
----@param height? any 
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@overload fun(args: bosl.sp_cap.args): luacad.Shape
----@return luacad.Shape
-function bosl.sp_cap(diam, type, wall, style, top_adj, bot_adj, texture, height, anchor, spin, orient) end
+---@param args? bosl.sp_cap.args|number|number[]|string
+---@return luacad.Solid
+function bosl.sp_cap(args) end
 
 ---Returns the base diameter of an SPI bottle neck from the nominal diameter and type number.
 ---
@@ -19273,19 +16300,20 @@ function bosl.sp_cap(diam, type, wall, style, top_adj, bot_adj, texture, height,
 ---@return any
 function bosl.sp_diameter(diam, type) end
 
----@class bosl.sp_neck.args
----@field [1] any `id`
----@field [2] any `wall`
----@field [3] any `anchor`
----@field [4] any `spin`
----@field [5] any `orient`
----@field [6] any `fn`
----@field id? any inner diameter
+---@class bosl.sp_neck.args: bosl.shape_args
+---@field [1] any `diam`
+---@field [2] any `type`
+---@field [3] any `wall`
+---@field diam? any nominal outer diameter of threads
+---@field type? any thread type, one of 400, 410 and 415
 ---@field wall? any wall thickness
+---@field id? any inner diameter
+---@field style? any Either "L" or "M" to specify the thread style.  Default: "L"
+---@field bead? any if true apply a bad to the neck.  Default: false
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
+---@field slop? any 
 
 ---Creates an SPI threaded bottle neck.
 ---
@@ -19305,31 +16333,13 @@ function bosl.sp_diameter(diam, type) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/bottlecaps.scad#module-sp_neck)
----@param id? any inner diameter
----@param wall? any wall thickness
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.sp_neck.args): luacad.Shape
----@return luacad.Shape
-function bosl.sp_neck(id, wall, anchor, spin, orient, fn) end
+---@param args? bosl.sp_neck.args|number|number[]|string
+---@return luacad.Solid
+function bosl.sp_neck(args) end
 
----@class bosl.sparse_cuboid.args
+---@class bosl.sparse_cuboid.args: bosl.shape_args
 ---@field [1] any `size`
 ---@field [2] any `dir`
----@field [3] any `strut`
----@field [4] any `maxang`
----@field [5] any `max_bridge`
----@field [6] any `chamfer`
----@field [7] any `rounding`
----@field [8] any `edges`
----@field [9] any `except`
----@field [10] any `except_edges`
----@field [11] any `trimcorners`
----@field [12] any `anchor`
----@field [13] any `spin`
----@field [14] any `orient`
 ---@field size? any The size of sparse wall, a number or length 3 vector.
 ---@field dir? any direction of holes through the cuboid, must be a vector parallel to the X, Y or Z axes, or one of "X", "Y" or "Z".  Default: "Y"
 ---@field strut? any the width of the cross-braces. Default: 5
@@ -19341,6 +16351,7 @@ function bosl.sp_neck(id, wall, anchor, spin, orient, fn) end
 ---@field except? any Edges to explicitly NOT mask.  See [Specifying Edges](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#section-specifying-edges).  Default: No edges.
 ---@field except_edges? any 
 ---@field trimcorners? any If true, rounds or chamfers corners where three chamfered/rounded edges meet.  Default: `true`
+---@field teardrop? any If given as a number, rounding around the bottom edge of the cuboid won't exceed this many degrees from vertical.  If true, the limit angle is 45 degrees.  Default: `false`
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
@@ -19359,391 +16370,11 @@ function bosl.sp_neck(id, wall, anchor, spin, orient, fn) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/walls.scad#module-sparse_cuboid)
----@param size? any The size of sparse wall, a number or length 3 vector.
----@param dir? any direction of holes through the cuboid, must be a vector parallel to the X, Y or Z axes, or one of "X", "Y" or "Z".  Default: "Y"
----@param strut? any the width of the cross-braces. Default: 5
----@param maxang? any maximum overhang angle of cross-braces, measured down from vertical.  Default: 30
----@param max_bridge? any maximum bridging distance between cross-braces.  Default: 20
----@param chamfer? any Size of chamfer, inset from sides.  Default: No chamfering.
----@param rounding? any Radius of the edge rounding.  Default: No rounding.
----@param edges? any Edges to mask.  See [Specifying Edges](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#section-specifying-edges).  Default: all edges.
----@param except? any Edges to explicitly NOT mask.  See [Specifying Edges](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#section-specifying-edges).  Default: No edges.
----@param except_edges? any 
----@param trimcorners? any If true, rounds or chamfers corners where three chamfered/rounded edges meet.  Default: `true`
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@overload fun(args: bosl.sparse_cuboid.args): luacad.Shape
----@return luacad.Shape
-function bosl.sparse_cuboid(size, dir, strut, maxang, max_bridge, chamfer, rounding, edges, except, except_edges, trimcorners, anchor, spin, orient) end
+---@param args? bosl.sparse_cuboid.args|number|number[]|string
+---@return luacad.Solid
+function bosl.sparse_cuboid(args) end
 
----@class bosl.sparse_strut.args
----@field [1] any `size`
----@field [2] any `h`
----@field [3] any `l`
----@field [4] any `w`
----@field [5] any `d`
----@field [6] any `od`
----@field [7] any `id`
----@field [8] any `length`
----@field [9] any `width`
----@field [10] any `height`
----@field [11] any `thickness`
----@field [12] any `thick`
----@field [13] any `wall`
----@field [14] any `strut`
----@field [15] any `base`
----@field [16] any `ang`
----@field [17] any `angle`
----@field [18] any `slide`
----@field [19] any `n`
----@field [20] any `r`
----@field [21] any `extents`
----@field [22] any `bracing`
----@field [23] any `clipthick`
----@field [24] any `shaft`
----@field [25] any `shaft_len`
----@field [26] any `depth`
----@field [27] any `trade_size`
----@field [28] any `tab`
----@field [29] any `tabwall`
----@field [30] any `max_bridge`
----@field [31] any `wirediam`
----@field [32] any `path`
----@field [33] any `cubes`
----@field [34] any `gaps`
----@field [35] any `segs`
----@field [36] any `offset`
----@field [37] any `inner`
----@field [38] any `arm_height`
----@field [39] any `layerheight`
----@field [40] any `foldangle`
----@field [41] any `hingegap`
----@field [42] any `neck_d`
----@field [43] any `thread_od`
----@field [44] any `support_d`
----@field [45] any `pitch`
----@field [46] any `tolerance`
----@field [47] any `neck_od`
----@field [48] any `texture`
----@field [49] any `support`
----@field [50] any `name`
----@field [51] any `nub_depth`
----@field [52] any `slot`
----@field [53] any `compression`
----@field [54] any `lev`
----@field [55] any `anchor`
----@field [56] any `spin`
----@field [57] any `orient`
----@field [58] any `fn`
----@field [59] any `cone`
----@field size? any 
----@field h? any 
----@field l? any 
----@field w? any 
----@field d? any 
----@field od? any 
----@field id? any 
----@field length? any 
----@field width? any 
----@field height? any 
----@field thickness? any 
----@field thick? any 
----@field wall? any 
----@field strut? any 
----@field base? any 
----@field ang? any 
----@field angle? any 
----@field slide? any 
----@field n? any 
----@field r? any 
----@field extents? any 
----@field bracing? any 
----@field clipthick? any 
----@field shaft? any 
----@field shaft_len? any 
----@field depth? any 
----@field trade_size? any 
----@field tab? any 
----@field tabwall? any 
----@field max_bridge? any 
----@field wirediam? any 
----@field path? any 
----@field cubes? any 
----@field gaps? any 
----@field segs? any 
----@field offset? any 
----@field inner? any 
----@field arm_height? any 
----@field layerheight? any 
----@field foldangle? any 
----@field hingegap? any 
----@field neck_d? any 
----@field thread_od? any 
----@field support_d? any 
----@field pitch? any 
----@field tolerance? any 
----@field neck_od? any 
----@field texture? any 
----@field support? any 
----@field name? any 
----@field nub_depth? any 
----@field slot? any 
----@field compression? any 
----@field lev? any 
----@field anchor? any 
----@field spin? any 
----@field orient? any 
----@field fn? any 
----@field cone? any 
-
----@param size? any 
----@param h? any 
----@param l? any 
----@param w? any 
----@param d? any 
----@param od? any 
----@param id? any 
----@param length? any 
----@param width? any 
----@param height? any 
----@param thickness? any 
----@param thick? any 
----@param wall? any 
----@param strut? any 
----@param base? any 
----@param ang? any 
----@param angle? any 
----@param slide? any 
----@param n? any 
----@param r? any 
----@param extents? any 
----@param bracing? any 
----@param clipthick? any 
----@param shaft? any 
----@param shaft_len? any 
----@param depth? any 
----@param trade_size? any 
----@param tab? any 
----@param tabwall? any 
----@param max_bridge? any 
----@param wirediam? any 
----@param path? any 
----@param cubes? any 
----@param gaps? any 
----@param segs? any 
----@param offset? any 
----@param inner? any 
----@param arm_height? any 
----@param layerheight? any 
----@param foldangle? any 
----@param hingegap? any 
----@param neck_d? any 
----@param thread_od? any 
----@param support_d? any 
----@param pitch? any 
----@param tolerance? any 
----@param neck_od? any 
----@param texture? any 
----@param support? any 
----@param name? any 
----@param nub_depth? any 
----@param slot? any 
----@param compression? any 
----@param lev? any 
----@param anchor? any 
----@param spin? any 
----@param orient? any 
----@param fn? any 
----@param cone? any 
----@overload fun(args: bosl.sparse_strut.args): any
----@return any
-function bosl.sparse_strut(size, h, l, w, d, od, id, length, width, height, thickness, thick, wall, strut, base, ang, angle, slide, n, r, extents, bracing, clipthick, shaft, shaft_len, depth, trade_size, tab, tabwall, max_bridge, wirediam, path, cubes, gaps, segs, offset, inner, arm_height, layerheight, foldangle, hingegap, neck_d, thread_od, support_d, pitch, tolerance, neck_od, texture, support, name, nub_depth, slot, compression, lev, anchor, spin, orient, fn, cone) end
-
----@class bosl.sparse_strut3d.args
----@field [1] any `size`
----@field [2] any `h`
----@field [3] any `l`
----@field [4] any `w`
----@field [5] any `d`
----@field [6] any `od`
----@field [7] any `id`
----@field [8] any `length`
----@field [9] any `width`
----@field [10] any `height`
----@field [11] any `thickness`
----@field [12] any `thick`
----@field [13] any `wall`
----@field [14] any `strut`
----@field [15] any `base`
----@field [16] any `ang`
----@field [17] any `angle`
----@field [18] any `slide`
----@field [19] any `n`
----@field [20] any `r`
----@field [21] any `extents`
----@field [22] any `bracing`
----@field [23] any `clipthick`
----@field [24] any `shaft`
----@field [25] any `shaft_len`
----@field [26] any `depth`
----@field [27] any `trade_size`
----@field [28] any `tab`
----@field [29] any `tabwall`
----@field [30] any `max_bridge`
----@field [31] any `wirediam`
----@field [32] any `path`
----@field [33] any `cubes`
----@field [34] any `gaps`
----@field [35] any `segs`
----@field [36] any `offset`
----@field [37] any `inner`
----@field [38] any `arm_height`
----@field [39] any `layerheight`
----@field [40] any `foldangle`
----@field [41] any `hingegap`
----@field [42] any `neck_d`
----@field [43] any `thread_od`
----@field [44] any `support_d`
----@field [45] any `pitch`
----@field [46] any `tolerance`
----@field [47] any `neck_od`
----@field [48] any `texture`
----@field [49] any `support`
----@field [50] any `name`
----@field [51] any `nub_depth`
----@field [52] any `slot`
----@field [53] any `compression`
----@field [54] any `lev`
----@field [55] any `anchor`
----@field [56] any `spin`
----@field [57] any `orient`
----@field [58] any `fn`
----@field [59] any `cone`
----@field size? any 
----@field h? any 
----@field l? any 
----@field w? any 
----@field d? any 
----@field od? any 
----@field id? any 
----@field length? any 
----@field width? any 
----@field height? any 
----@field thickness? any 
----@field thick? any 
----@field wall? any 
----@field strut? any 
----@field base? any 
----@field ang? any 
----@field angle? any 
----@field slide? any 
----@field n? any 
----@field r? any 
----@field extents? any 
----@field bracing? any 
----@field clipthick? any 
----@field shaft? any 
----@field shaft_len? any 
----@field depth? any 
----@field trade_size? any 
----@field tab? any 
----@field tabwall? any 
----@field max_bridge? any 
----@field wirediam? any 
----@field path? any 
----@field cubes? any 
----@field gaps? any 
----@field segs? any 
----@field offset? any 
----@field inner? any 
----@field arm_height? any 
----@field layerheight? any 
----@field foldangle? any 
----@field hingegap? any 
----@field neck_d? any 
----@field thread_od? any 
----@field support_d? any 
----@field pitch? any 
----@field tolerance? any 
----@field neck_od? any 
----@field texture? any 
----@field support? any 
----@field name? any 
----@field nub_depth? any 
----@field slot? any 
----@field compression? any 
----@field lev? any 
----@field anchor? any 
----@field spin? any 
----@field orient? any 
----@field fn? any 
----@field cone? any 
-
----@param size? any 
----@param h? any 
----@param l? any 
----@param w? any 
----@param d? any 
----@param od? any 
----@param id? any 
----@param length? any 
----@param width? any 
----@param height? any 
----@param thickness? any 
----@param thick? any 
----@param wall? any 
----@param strut? any 
----@param base? any 
----@param ang? any 
----@param angle? any 
----@param slide? any 
----@param n? any 
----@param r? any 
----@param extents? any 
----@param bracing? any 
----@param clipthick? any 
----@param shaft? any 
----@param shaft_len? any 
----@param depth? any 
----@param trade_size? any 
----@param tab? any 
----@param tabwall? any 
----@param max_bridge? any 
----@param wirediam? any 
----@param path? any 
----@param cubes? any 
----@param gaps? any 
----@param segs? any 
----@param offset? any 
----@param inner? any 
----@param arm_height? any 
----@param layerheight? any 
----@param foldangle? any 
----@param hingegap? any 
----@param neck_d? any 
----@param thread_od? any 
----@param support_d? any 
----@param pitch? any 
----@param tolerance? any 
----@param neck_od? any 
----@param texture? any 
----@param support? any 
----@param name? any 
----@param nub_depth? any 
----@param slot? any 
----@param compression? any 
----@param lev? any 
----@param anchor? any 
----@param spin? any 
----@param orient? any 
----@param fn? any 
----@param cone? any 
----@overload fun(args: bosl.sparse_strut3d.args): any
----@return any
-function bosl.sparse_strut3d(size, h, l, w, d, od, id, length, width, height, thickness, thick, wall, strut, base, ang, angle, slide, n, r, extents, bracing, clipthick, shaft, shaft_len, depth, trade_size, tab, tabwall, max_bridge, wirediam, path, cubes, gaps, segs, offset, inner, arm_height, layerheight, foldangle, hingegap, neck_d, thread_od, support_d, pitch, tolerance, neck_od, texture, support, name, nub_depth, slot, compression, lev, anchor, spin, orient, fn, cone) end
-
----@class bosl.sparse_wall.args
+---@class bosl.sparse_strut.args: bosl.shape_args
 ---@field [1] any `h`
 ---@field [2] any `l`
 ---@field [3] any `thick`
@@ -19753,6 +16384,44 @@ function bosl.sparse_strut3d(size, h, l, w, d, od, id, length, width, height, th
 ---@field [7] any `anchor`
 ---@field [8] any `spin`
 ---@field [9] any `orient`
+---@field h? any 
+---@field l? any 
+---@field thick? any 
+---@field maxang? any 
+---@field strut? any 
+---@field max_bridge? any 
+---@field anchor? any 
+---@field spin? any 
+---@field orient? any 
+
+---@param args? bosl.sparse_strut.args|number|number[]|string
+---@return luacad.Shape
+function bosl.sparse_strut(args) end
+
+---@class bosl.sparse_strut3d.args: bosl.shape_args
+---@field [1] any `h`
+---@field [2] any `l`
+---@field [3] any `w`
+---@field [4] any `strut`
+---@field [5] any `anchor`
+---@field [6] any `spin`
+---@field [7] any `orient`
+---@field h? any 
+---@field l? any 
+---@field w? any 
+---@field strut? any 
+---@field anchor? any 
+---@field spin? any 
+---@field orient? any 
+
+---@param args? bosl.sparse_strut3d.args|number|number[]|string
+---@return luacad.Shape
+function bosl.sparse_strut3d(args) end
+
+---@class bosl.sparse_wall.args: bosl.shape_args
+---@field [1] any `h`
+---@field [2] any `l`
+---@field [3] any `thick`
 ---@field h? any height of strut wall.
 ---@field l? any length of strut wall.
 ---@field thick? any thickness of strut wall.
@@ -19774,26 +16443,12 @@ function bosl.sparse_strut3d(size, h, l, w, d, od, id, length, width, height, th
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/walls.scad#module-sparse_wall)
----@param h? any height of strut wall.
----@param l? any length of strut wall.
----@param thick? any thickness of strut wall.
----@param maxang? any maximum overhang angle of cross-braces, measured down from vertical.  Default: 30
----@param strut? any the width of the cross-braces. Default: 5
----@param max_bridge? any maximum bridging distance between cross-braces.  Default: 20
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@overload fun(args: bosl.sparse_wall.args): luacad.Shape
----@return luacad.Shape
-function bosl.sparse_wall(h, l, thick, maxang, strut, max_bridge, anchor, spin, orient) end
+---@param args? bosl.sparse_wall.args|number|number[]|string
+---@return luacad.Solid
+function bosl.sparse_wall(args) end
 
----@class bosl.sparse_wall2d.args
+---@class bosl.sparse_wall2d.args: bosl.shape_args
 ---@field [1] any `size`
----@field [2] any `maxang`
----@field [3] any `strut`
----@field [4] any `max_bridge`
----@field [5] any `anchor`
----@field [6] any `spin`
 ---@field size? any The `[X,Y]` size of the outer rectangle.
 ---@field maxang? any maximum overhang angle of cross-braces.
 ---@field strut? any the width of the cross-braces.
@@ -19812,15 +16467,9 @@ function bosl.sparse_wall(h, l, thick, maxang, strut, max_bridge, anchor, spin, 
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/walls.scad#module-sparse_wall2d)
----@param size? any The `[X,Y]` size of the outer rectangle.
----@param maxang? any maximum overhang angle of cross-braces.
----@param strut? any the width of the cross-braces.
----@param max_bridge? any maximum bridging distance between cross-braces.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@overload fun(args: bosl.sparse_wall2d.args): luacad.Shape
----@return luacad.Shape
-function bosl.sparse_wall2d(size, maxang, strut, max_bridge, anchor, spin) end
+---@param args? bosl.sparse_wall2d.args|number|number[]|string
+---@return luacad.Sketch
+function bosl.sparse_wall2d(args) end
 
 ---@class bosl.sphere.args
 ---@field [1] any `r`
@@ -20409,39 +17058,45 @@ function bosl.sqr(x) end
 ---@return any
 function bosl.square(size, center, anchor, spin) end
 
----@class bosl.square_threaded_nut.args
+---@class bosl.square_threaded_nut.args: bosl.shape_args
 ---@field [1] any `nutwidth`
 ---@field [2] any `id`
 ---@field [3] any `h`
 ---@field [4] any `pitch`
----@field [5] any `left_handed`
----@field [6] any `starts`
----@field [7] any `bevel`
----@field [8] any `bevang`
----@field [9] any `ibevel`
----@field [10] any `thickness`
----@field [11] any `height`
----@field [12] any `l`
----@field [13] any `shape`
----@field [14] any `anchor`
----@field [15] any `spin`
----@field [16] any `orient`
 ---@field nutwidth? any diameter of the nut.
 ---@field id? any inner diameter of threaded hole, measured from bottom of threads
 ---@field h? any height/thickness of nut.
 ---@field pitch? any Length between threads.
 ---@field left_handed? any if true, create left-handed threads.  Default = false
----@field starts? any The number of lead starts.  Default = 1
 ---@field bevel? any if true, bevel the outside of the nut.  Default: true for hex nuts, false for square nuts
+---@field bevel1? any if true, bevel the outside of the nut bottom.
+---@field bevel2? any if true, bevel the outside of the nut top.
 ---@field bevang? any set the angle for the outside nut bevel.  Default: 30
 ---@field ibevel? any if true, bevel the inside (the hole).   Default: true
----@field thickness? any height/thickness of nut.
+---@field ibevel1? any if true bevel the inside, bottom end.
+---@field ibevel2? any if true bevel the inside, top end.
 ---@field height? any height/thickness of nut.
+---@field thickness? any height/thickness of nut.
+---@field length? any height/thickness of nut.
 ---@field l? any height/thickness of nut.
----@field shape? any specifies shape of nut, either "hex" or "square".  Default: "hex"
+---@field blunt_start? any If true apply truncated blunt start threads at both ends.  Default: true
+---@field blunt_start1? any If true apply truncated blunt start threads bottom end.
+---@field blunt_start2? any If true apply truncated blunt start threads top end.
+---@field lead_in? any Specify linear length of the lead in section of the threading with blunt start threads
+---@field lead_in1? any Specify linear length of the lead in section of the threading at the bottom with blunt start threads
+---@field lead_in2? any Specify linear length of the lead in section of the threading at the top with blunt start threads
+---@field lead_in_ang? any Specify angular length in degrees of the lead in section of the threading with blunt start threads
+---@field lead_in_ang1? any Specify angular length in degrees of the lead in section of the threading at the bottom with blunt start threads
+---@field lead_in_ang2? any Specify angular length in degrees of the lead in section of the threading at the top with blunt start threads
+---@field end_len? any Specify the unthreaded length at the end after blunt start threads.  Default: 0
+---@field end_len1? any Specify unthreaded length at the bottom
+---@field end_len2? any Specify unthreaded length at the top
+---@field lead_in_shape? any Specify the shape of the thread lead in by giving a text string or function.  Default: "default"
+---@field starts? any The number of lead starts.  Default = 1
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
+---@field slop? any 
 
 ---Creates a square-threaded nut.
 ---
@@ -20453,51 +17108,14 @@ function bosl.square(size, center, anchor, spin) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/threading.scad#module-square_threaded_nut)
----@param nutwidth? any diameter of the nut.
----@param id? any inner diameter of threaded hole, measured from bottom of threads
----@param h? any height/thickness of nut.
----@param pitch? any Length between threads.
----@param left_handed? any if true, create left-handed threads.  Default = false
----@param starts? any The number of lead starts.  Default = 1
----@param bevel? any if true, bevel the outside of the nut.  Default: true for hex nuts, false for square nuts
----@param bevang? any set the angle for the outside nut bevel.  Default: 30
----@param ibevel? any if true, bevel the inside (the hole).   Default: true
----@param thickness? any height/thickness of nut.
----@param height? any height/thickness of nut.
----@param l? any height/thickness of nut.
----@param shape? any specifies shape of nut, either "hex" or "square".  Default: "hex"
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@overload fun(args: bosl.square_threaded_nut.args): luacad.Shape
----@return luacad.Shape
-function bosl.square_threaded_nut(nutwidth, id, h, pitch, left_handed, starts, bevel, bevang, ibevel, thickness, height, l, shape, anchor, spin, orient) end
+---@param args? bosl.square_threaded_nut.args|number|number[]|string
+---@return luacad.Solid
+function bosl.square_threaded_nut(args) end
 
----@class bosl.square_threaded_rod.args
+---@class bosl.square_threaded_rod.args: bosl.shape_args
 ---@field [1] any `d`
 ---@field [2] any `l`
 ---@field [3] any `pitch`
----@field [4] any `left_handed`
----@field [5] any `bevel`
----@field [6] any `bevel1`
----@field [7] any `bevel2`
----@field [8] any `blunt_start`
----@field [9] any `blunt_start1`
----@field [10] any `blunt_start2`
----@field [11] any `lead_in`
----@field [12] any `lead_in1`
----@field [13] any `lead_in2`
----@field [14] any `lead_in_shape`
----@field [15] any `starts`
----@field [16] any `internal`
----@field [17] any `d1`
----@field [18] any `d2`
----@field [19] any `length`
----@field [20] any `h`
----@field [21] any `height`
----@field [22] any `anchor`
----@field [23] any `spin`
----@field [24] any `orient`
 ---@field d? any Outer diameter of threaded rod.
 ---@field l? any Length of threaded rod.
 ---@field pitch? any Thread spacing.
@@ -20505,13 +17123,6 @@ function bosl.square_threaded_nut(nutwidth, id, h, pitch, left_handed, starts, b
 ---@field bevel? any if true, bevel the thread ends.  Default: false
 ---@field bevel1? any if true bevel the bottom end.
 ---@field bevel2? any if true bevel the top end.
----@field blunt_start? any If true apply truncated blunt start threads at both ends.  Default: true
----@field blunt_start1? any If true apply truncated blunt start threads bottom end.
----@field blunt_start2? any If true apply truncated blunt start threads top end.
----@field lead_in? any Specify linear length of the lead in section of the threading with blunt start threads
----@field lead_in1? any Specify linear length of the lead in section of the threading at the bottom with blunt start threads
----@field lead_in2? any Specify linear length of the lead in section of the threading at the top with blunt start threads
----@field lead_in_shape? any Specify the shape of the thread lead in by giving a text string or function.  Default: "default"
 ---@field starts? any The number of lead starts.  Default = 1
 ---@field internal? any If true, this is a mask for making internal threads.
 ---@field d1? any Bottom outside diameter of threads.
@@ -20519,6 +17130,20 @@ function bosl.square_threaded_nut(nutwidth, id, h, pitch, left_handed, starts, b
 ---@field length? any Length of threaded rod.
 ---@field h? any Length of threaded rod.
 ---@field height? any Length of threaded rod.
+---@field blunt_start? any If true apply truncated blunt start threads at both ends.  Default: true
+---@field blunt_start1? any If true apply truncated blunt start threads bottom end.
+---@field blunt_start2? any If true apply truncated blunt start threads top end.
+---@field lead_in? any Specify linear length of the lead in section of the threading with blunt start threads
+---@field lead_in1? any Specify linear length of the lead in section of the threading at the bottom with blunt start threads
+---@field lead_in2? any Specify linear length of the lead in section of the threading at the top with blunt start threads
+---@field lead_in_ang? any Specify angular length in degrees of the lead in section of the threading with blunt start threads
+---@field lead_in_ang1? any Specify angular length in degrees of the lead in section of the threading at the bottom with blunt start threads
+---@field lead_in_ang2? any Specify angular length in degrees of the lead in section of the threading at the top with blunt start threads
+---@field end_len? any Specify the unthreaded length at the end after blunt start threads.  Default: 0
+---@field end_len1? any Specify unthreaded length at the bottom
+---@field end_len2? any Specify unthreaded length at the top
+---@field lead_in_shape? any Specify the shape of the thread lead in by giving a text string or function.  Default: "default"
+---@field teardrop? any If true, adds a teardrop profile to the back (Y+) side of the threaded rod, for 3d printability of horizontal holes. If numeric, specifies the proportional extra distance of the teardrop flat top from the screw center, or set to "max" for a pointed teardrop. Default: false
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
@@ -20535,33 +17160,9 @@ function bosl.square_threaded_nut(nutwidth, id, h, pitch, left_handed, starts, b
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/threading.scad#module-square_threaded_rod)
----@param d? any Outer diameter of threaded rod.
----@param l? any Length of threaded rod.
----@param pitch? any Thread spacing.
----@param left_handed? any if true, create left-handed threads.  Default = false
----@param bevel? any if true, bevel the thread ends.  Default: false
----@param bevel1? any if true bevel the bottom end.
----@param bevel2? any if true bevel the top end.
----@param blunt_start? any If true apply truncated blunt start threads at both ends.  Default: true
----@param blunt_start1? any If true apply truncated blunt start threads bottom end.
----@param blunt_start2? any If true apply truncated blunt start threads top end.
----@param lead_in? any Specify linear length of the lead in section of the threading with blunt start threads
----@param lead_in1? any Specify linear length of the lead in section of the threading at the bottom with blunt start threads
----@param lead_in2? any Specify linear length of the lead in section of the threading at the top with blunt start threads
----@param lead_in_shape? any Specify the shape of the thread lead in by giving a text string or function.  Default: "default"
----@param starts? any The number of lead starts.  Default = 1
----@param internal? any If true, this is a mask for making internal threads.
----@param d1? any Bottom outside diameter of threads.
----@param d2? any Top outside diameter of threads.
----@param length? any Length of threaded rod.
----@param h? any Length of threaded rod.
----@param height? any Length of threaded rod.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@overload fun(args: bosl.square_threaded_rod.args): luacad.Shape
----@return luacad.Shape
-function bosl.square_threaded_rod(d, l, pitch, left_handed, bevel, bevel1, bevel2, blunt_start, blunt_start1, blunt_start2, lead_in, lead_in1, lead_in2, lead_in_shape, starts, internal, d1, d2, length, h, height, anchor, spin, orient) end
+---@param args? bosl.square_threaded_rod.args|number|number[]|string
+---@return luacad.Solid
+function bosl.square_threaded_rod(args) end
 
 ---@class bosl.squircle.args: bosl.shape_args
 ---@field [1] any `size`
@@ -21289,15 +17890,17 @@ function bosl.teardrop(args) end
 ---@return luacad.Sketch
 function bosl.teardrop2d(args) end
 
----@class bosl.teardrop_corner_mask.args
+---@class bosl.teardrop_corner_mask.args: bosl.shape_args
 ---@field [1] any `r`
 ---@field [2] any `angle`
 ---@field [3] any `excess`
----@field [4] any `d`
 ---@field r? any Radius of the mask rounding.
 ---@field angle? any Maximum angle from vertical. Default: 45
 ---@field excess? any Excess mask size.  Default: 0.1
 ---@field d? any Diameter of the mask rounding.
+---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
+---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
+---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
 
 ---Creates a shape to round a 90° corner but limit the angle of overhang.
 ---
@@ -21309,28 +17912,23 @@ function bosl.teardrop2d(args) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/masks3d.scad#module-teardrop_corner_mask)
----@param r? any Radius of the mask rounding.
----@param angle? any Maximum angle from vertical. Default: 45
----@param excess? any Excess mask size.  Default: 0.1
----@param d? any Diameter of the mask rounding.
----@overload fun(args: bosl.teardrop_corner_mask.args): luacad.Shape
----@return luacad.Shape
-function bosl.teardrop_corner_mask(r, angle, excess, d) end
+---@param args? bosl.teardrop_corner_mask.args|number|number[]|string
+---@return luacad.Solid
+function bosl.teardrop_corner_mask(args) end
 
----@class bosl.teardrop_edge_mask.args
+---@class bosl.teardrop_edge_mask.args: bosl.shape_args
 ---@field [1] any `l`
 ---@field [2] any `r`
 ---@field [3] any `angle`
 ---@field [4] any `excess`
----@field [5] any `d`
----@field [6] any `h`
----@field [7] any `height`
----@field [8] any `length`
 ---@field l? any length of mask
 ---@field r? any Radius of the mask rounding.
 ---@field angle? any Maximum angle from vertical. Default: 45
 ---@field excess? any Excess mask size.  Default: 0.1
 ---@field d? any Diameter of the mask rounding.
+---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
+---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
+---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
 ---@field h? any length of mask
 ---@field height? any length of mask
 ---@field length? any length of mask
@@ -21345,17 +17943,9 @@ function bosl.teardrop_corner_mask(r, angle, excess, d) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/masks3d.scad#module-teardrop_edge_mask)
----@param l? any length of mask
----@param r? any Radius of the mask rounding.
----@param angle? any Maximum angle from vertical. Default: 45
----@param excess? any Excess mask size.  Default: 0.1
----@param d? any Diameter of the mask rounding.
----@param h? any length of mask
----@param height? any length of mask
----@param length? any length of mask
----@overload fun(args: bosl.teardrop_edge_mask.args): luacad.Shape
----@return luacad.Shape
-function bosl.teardrop_edge_mask(l, r, angle, excess, d, h, height, length) end
+---@param args? bosl.teardrop_edge_mask.args|number|number[]|string
+---@return luacad.Solid
+function bosl.teardrop_edge_mask(args) end
 
 ---@class bosl.text.args
 ---@field [1] any `text`
@@ -21505,27 +18095,21 @@ function bosl.text3d(args) end
 ---@return any
 function bosl.texture(tex, n, border, gap, roughness, inset) end
 
----@class bosl.thinning_triangle.args
+---@class bosl.thinning_triangle.args: bosl.shape_args
 ---@field [1] any `h`
 ---@field [2] any `l`
 ---@field [3] any `thick`
----@field [4] any `wall`
----@field [5] any `strut`
----@field [6] any `ang`
----@field [7] any `anchor`
----@field [8] any `spin`
----@field [9] any `orient`
----@field [10] any `fn`
 ---@field h? any height of wall.
 ---@field l? any length of wall.
 ---@field thick? any thickness of wall.
----@field wall? any the thickness of the thinned portion of the wall.
----@field strut? any the width of the diagonal brace.
 ---@field ang? any maximum overhang angle of diagonal brace.
+---@field strut? any the width of the diagonal brace.
+---@field wall? any the thickness of the thinned portion of the wall.
+---@field diagonly? any boolean, which denotes only the diagonal side (hypotenuse) should be thick.
+---@field center? any If true, centers shape.  If false, overrides `anchor` with `UP+BACK`.
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
 
 ---Makes a triangular wall with a thin middle.
 ---
@@ -21538,41 +18122,24 @@ function bosl.texture(tex, n, border, gap, roughness, inset) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/walls.scad#module-thinning_triangle)
----@param h? any height of wall.
----@param l? any length of wall.
----@param thick? any thickness of wall.
----@param wall? any the thickness of the thinned portion of the wall.
----@param strut? any the width of the diagonal brace.
----@param ang? any maximum overhang angle of diagonal brace.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.thinning_triangle.args): luacad.Shape
----@return luacad.Shape
-function bosl.thinning_triangle(h, l, thick, wall, strut, ang, anchor, spin, orient, fn) end
+---@param args? bosl.thinning_triangle.args|number|number[]|string
+---@return luacad.Solid
+function bosl.thinning_triangle(args) end
 
----@class bosl.thinning_wall.args
+---@class bosl.thinning_wall.args: bosl.shape_args
 ---@field [1] any `h`
 ---@field [2] any `l`
 ---@field [3] any `thick`
----@field [4] any `wall`
----@field [5] any `strut`
----@field [6] any `ang`
----@field [7] any `anchor`
----@field [8] any `spin`
----@field [9] any `orient`
----@field [10] any `fn`
 ---@field h? any Height of wall.
 ---@field l? any Length of wall.  If given as a vector of two numbers, specifies bottom and top lengths, respectively.
 ---@field thick? any Thickness of wall.
----@field wall? any The thickness of the thinned portion of the wall.  Default: `thick/2`
----@field strut? any The width of the borders and diagonal braces.  Default: `thick/2`
 ---@field ang? any Maximum overhang angle of diagonal brace.
+---@field braces? any If true, adds diagonal crossbraces for strength.
+---@field strut? any The width of the borders and diagonal braces.  Default: `thick/2`
+---@field wall? any The thickness of the thinned portion of the wall.  Default: `thick/2`
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@field fn? any 
 
 ---Makes a rectangular wall with a thin middle.
 ---
@@ -21585,53 +18152,37 @@ function bosl.thinning_triangle(h, l, thick, wall, strut, ang, anchor, spin, ori
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/walls.scad#module-thinning_wall)
----@param h? any Height of wall.
----@param l? any Length of wall.  If given as a vector of two numbers, specifies bottom and top lengths, respectively.
----@param thick? any Thickness of wall.
----@param wall? any The thickness of the thinned portion of the wall.  Default: `thick/2`
----@param strut? any The width of the borders and diagonal braces.  Default: `thick/2`
----@param ang? any Maximum overhang angle of diagonal brace.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@param fn? any 
----@overload fun(args: bosl.thinning_wall.args): luacad.Shape
----@return luacad.Shape
-function bosl.thinning_wall(h, l, thick, wall, strut, ang, anchor, spin, orient, fn) end
+---@param args? bosl.thinning_wall.args|number|number[]|string
+---@return luacad.Solid
+function bosl.thinning_wall(args) end
 
----@class bosl.thread_helix.args
+---@class bosl.thread_helix.args: bosl.shape_args
 ---@field [1] any `d`
 ---@field [2] any `pitch`
----@field [3] any `thread_depth`
----@field [4] any `flank_angle`
----@field [5] any `turns`
----@field [6] any `starts`
----@field [7] any `left_handed`
----@field [8] any `internal`
----@field [9] any `d1`
----@field [10] any `d2`
----@field [11] any `profile`
----@field [12] any `thread_angle`
----@field [13] any `r`
----@field [14] any `anchor`
----@field [15] any `spin`
----@field [16] any `orient`
 ---@field d? any Base diameter of threads.  Default: 10
 ---@field pitch? any Distance between threads.  Default: 2
 ---@field thread_depth? any Depth of threads from top to bottom.
 ---@field flank_angle? any Angle of thread faces to plane perpendicular to screw.  Default: 15 degrees.
 ---@field turns? any Number of revolutions to rotate thread around.
+---@field profile? any If an asymmetrical thread profile is needed, it can be specified here.
 ---@field starts? any The number of thread starts.  Default: 1
 ---@field left_handed? any If true, thread has a left-handed winding.
 ---@field internal? any if true make internal threads.  The only effect this has is to change how the thread lead_in is constructed. When true, the lead-in section tapers towards the outside; when false, it tapers towards the inside.  Default: false
 ---@field d1? any Bottom inside base diameter of threads.
 ---@field d2? any Top inside base diameter of threads.
----@field profile? any If an asymmetrical thread profile is needed, it can be specified here.
 ---@field thread_angle? any Angle between two thread faces.
----@field r? any 
+---@field lead_in_shape? any Specify the shape of the thread lead in by giving a text string or function.  Default: "sqrt"
+---@field lead_in? any Specify linear length of the lead in section of the threading with blunt start threads
+---@field lead_in1? any Specify linear length of the lead in section of the threading at the bottom with blunt start threads
+---@field lead_in2? any Specify linear length of the lead in section of the threading at the top with blunt start threads
+---@field lead_in_ang? any Specify angular length in degrees of the lead in section of the threading with blunt start threads
+---@field lead_in_ang1? any Specify angular length in degrees of the lead in section of the threading at the bottom with blunt start threads
+---@field lead_in_ang2? any Specify angular length in degrees of the lead in section of the threading at the top with blunt start threads
+---@field lead_in_sample? any Factor to increase sample rate in the lead-in section.  Default: 10
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
+---@field slop? any 
 
 ---Creates a thread helix to add to a cylinder.
 ---
@@ -21672,25 +18223,9 @@ function bosl.thinning_wall(h, l, thick, wall, strut, ang, anchor, spin, orient,
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/threading.scad#module-thread_helix)
----@param d? any Base diameter of threads.  Default: 10
----@param pitch? any Distance between threads.  Default: 2
----@param thread_depth? any Depth of threads from top to bottom.
----@param flank_angle? any Angle of thread faces to plane perpendicular to screw.  Default: 15 degrees.
----@param turns? any Number of revolutions to rotate thread around.
----@param starts? any The number of thread starts.  Default: 1
----@param left_handed? any If true, thread has a left-handed winding.
----@param internal? any if true make internal threads.  The only effect this has is to change how the thread lead_in is constructed. When true, the lead-in section tapers towards the outside; when false, it tapers towards the inside.  Default: false
----@param d1? any Bottom inside base diameter of threads.
----@param d2? any Top inside base diameter of threads.
----@param profile? any If an asymmetrical thread profile is needed, it can be specified here.
----@param thread_angle? any Angle between two thread faces.
----@param r? any 
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@overload fun(args: bosl.thread_helix.args): luacad.Shape
----@return luacad.Shape
-function bosl.thread_helix(d, pitch, thread_depth, flank_angle, turns, starts, left_handed, internal, d1, d2, profile, thread_angle, r, anchor, spin, orient) end
+---@param args? bosl.thread_helix.args|number|number[]|string
+---@return luacad.Solid
+function bosl.thread_helix(args) end
 
 ---Returns the thread geometry for a given screw.
 ---
@@ -21711,46 +18246,54 @@ function bosl.thread_helix(d, pitch, thread_depth, flank_angle, turns, starts, l
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/screws.scad#function-thread_specification)
----@param d? any 
----@param pitch? any 
+---@param screw_spec? any screw specification structure
+---@param tolerance? any thread geometry tolerance.  Default: For ISO, "6g" for screws, "6H" for internal threading (nuts).  For UTS, "2A" for screws, "2B" for internal threading (nuts).
 ---@param internal? any true for internal threads.  Default: false
----@param slop? any 
 ---@return any
-function bosl.thread_specification(d, pitch, internal, slop) end
+function bosl.thread_specification(screw_spec, tolerance, internal) end
 
----@class bosl.threaded_nut.args
+---@class bosl.threaded_nut.args: bosl.shape_args
 ---@field [1] any `nutwidth`
 ---@field [2] any `id`
 ---@field [3] any `h`
 ---@field [4] any `pitch`
----@field [5] any `left_handed`
----@field [6] any `starts`
----@field [7] any `bevel`
----@field [8] any `bevang`
----@field [9] any `ibevel`
----@field [10] any `thickness`
----@field [11] any `height`
----@field [12] any `l`
----@field [13] any `shape`
----@field [14] any `anchor`
----@field [15] any `spin`
----@field [16] any `orient`
 ---@field nutwidth? any flat to flat width of nut
 ---@field id? any inner diameter of threaded hole, measured from bottom of threads
 ---@field h? any height/thickness of nut.
 ---@field pitch? any Distance between threads, or zero for no threads.
----@field left_handed? any if true, create left-handed threads.  Default = false
 ---@field starts? any The number of lead starts.  Default: 1
+---@field shape? any specifies shape of nut, either "hex" or "square".  Default: "hex"
+---@field left_handed? any if true, create left-handed threads.  Default = false
 ---@field bevel? any if true, bevel the outside of the nut.  Default: true for hex nuts, false for square nuts
----@field bevang? any set the angle for the outside nut bevel.  Default: 30
+---@field bevel1? any if true, bevel the outside of the nut bottom.
+---@field bevel2? any if true, bevel the outside of the nut top.
+---@field id1? any 
+---@field id2? any 
+---@field ibevel1? any if true bevel the inside, bottom end.
+---@field ibevel2? any if true bevel the inside, top end.
 ---@field ibevel? any if true, bevel the inside (the hole).   Default: true
+---@field bevang? any set the angle for the outside nut bevel.  Default: 30
 ---@field thickness? any height/thickness of nut.
 ---@field height? any height/thickness of nut.
+---@field length? any height/thickness of nut.
 ---@field l? any height/thickness of nut.
----@field shape? any specifies shape of nut, either "hex" or "square".  Default: "hex"
+---@field blunt_start? any If true apply truncated blunt start threads at both ends.  Default: true
+---@field blunt_start1? any If true apply truncated blunt start threads bottom end.
+---@field blunt_start2? any If true apply truncated blunt start threads top end.
+---@field lead_in? any Specify linear length of the lead in section of the threading with blunt start threads
+---@field lead_in1? any Specify linear length of the lead in section of the threading at the bottom with blunt start threads
+---@field lead_in2? any Specify linear length of the lead in section of the threading at the top with blunt start threads
+---@field lead_in_ang? any Specify angular length in degrees of the lead in section of the threading with blunt start threads
+---@field lead_in_ang1? any Specify angular length in degrees of the lead in section of the threading at the bottom with blunt start threads
+---@field lead_in_ang2? any Specify angular length in degrees of the lead in section of the threading at the top with blunt start threads
+---@field end_len? any Specify the unthreaded length at the end after blunt start threads.  Default: 0
+---@field end_len1? any Specify unthreaded length at the bottom
+---@field end_len2? any Specify unthreaded length at the top
+---@field lead_in_shape? any Specify the shape of the thread lead in by giving a text string or function.  Default: "default"
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
+---@field slop? any 
 
 ---Creates an UTS/ISO triangular threaded nut.
 ---
@@ -21763,51 +18306,14 @@ function bosl.thread_specification(d, pitch, internal, slop) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/threading.scad#module-threaded_nut)
----@param nutwidth? any flat to flat width of nut
----@param id? any inner diameter of threaded hole, measured from bottom of threads
----@param h? any height/thickness of nut.
----@param pitch? any Distance between threads, or zero for no threads.
----@param left_handed? any if true, create left-handed threads.  Default = false
----@param starts? any The number of lead starts.  Default: 1
----@param bevel? any if true, bevel the outside of the nut.  Default: true for hex nuts, false for square nuts
----@param bevang? any set the angle for the outside nut bevel.  Default: 30
----@param ibevel? any if true, bevel the inside (the hole).   Default: true
----@param thickness? any height/thickness of nut.
----@param height? any height/thickness of nut.
----@param l? any height/thickness of nut.
----@param shape? any specifies shape of nut, either "hex" or "square".  Default: "hex"
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@overload fun(args: bosl.threaded_nut.args): luacad.Shape
----@return luacad.Shape
-function bosl.threaded_nut(nutwidth, id, h, pitch, left_handed, starts, bevel, bevang, ibevel, thickness, height, l, shape, anchor, spin, orient) end
+---@param args? bosl.threaded_nut.args|number|number[]|string
+---@return luacad.Solid
+function bosl.threaded_nut(args) end
 
----@class bosl.threaded_rod.args
+---@class bosl.threaded_rod.args: bosl.shape_args
 ---@field [1] any `d`
 ---@field [2] any `l`
 ---@field [3] any `pitch`
----@field [4] any `left_handed`
----@field [5] any `bevel`
----@field [6] any `bevel1`
----@field [7] any `bevel2`
----@field [8] any `blunt_start`
----@field [9] any `blunt_start1`
----@field [10] any `blunt_start2`
----@field [11] any `lead_in`
----@field [12] any `lead_in1`
----@field [13] any `lead_in2`
----@field [14] any `lead_in_shape`
----@field [15] any `starts`
----@field [16] any `internal`
----@field [17] any `d1`
----@field [18] any `d2`
----@field [19] any `length`
----@field [20] any `h`
----@field [21] any `height`
----@field [22] any `anchor`
----@field [23] any `spin`
----@field [24] any `orient`
 ---@field d? any Outer diameter of threaded rod, or a triplet of [d_min, d_pitch, d_major].
 ---@field l? any length of threaded rod.
 ---@field pitch? any Length between threads.
@@ -21815,13 +18321,6 @@ function bosl.threaded_nut(nutwidth, id, h, pitch, left_handed, starts, bevel, b
 ---@field bevel? any if true, bevel the thread ends.  Default: false
 ---@field bevel1? any if true bevel the bottom end.
 ---@field bevel2? any if true bevel the top end.
----@field blunt_start? any If true apply truncated blunt start threads at both ends.  Default: true
----@field blunt_start1? any If true apply truncated blunt start threads bottom end.
----@field blunt_start2? any If true apply truncated blunt start threads top end.
----@field lead_in? any Specify linear length of the lead in section of the threading with blunt start threads
----@field lead_in1? any Specify linear length of the lead in section of the threading at the bottom with blunt start threads
----@field lead_in2? any Specify linear length of the lead in section of the threading at the top with blunt start threads
----@field lead_in_shape? any Specify the shape of the thread lead in by giving a text string or function.  Default: "default"
 ---@field starts? any The number of lead starts.  Default: 1
 ---@field internal? any If true, make this a mask for making internal threads.
 ---@field d1? any Bottom outside diameter of threads.
@@ -21829,6 +18328,20 @@ function bosl.threaded_nut(nutwidth, id, h, pitch, left_handed, starts, bevel, b
 ---@field length? any length of threaded rod.
 ---@field h? any length of threaded rod.
 ---@field height? any length of threaded rod.
+---@field blunt_start? any If true apply truncated blunt start threads at both ends.  Default: true
+---@field blunt_start1? any If true apply truncated blunt start threads bottom end.
+---@field blunt_start2? any If true apply truncated blunt start threads top end.
+---@field lead_in? any Specify linear length of the lead in section of the threading with blunt start threads
+---@field lead_in1? any Specify linear length of the lead in section of the threading at the bottom with blunt start threads
+---@field lead_in2? any Specify linear length of the lead in section of the threading at the top with blunt start threads
+---@field lead_in_ang? any Specify angular length in degrees of the lead in section of the threading with blunt start threads
+---@field lead_in_ang1? any Specify angular length in degrees of the lead in section of the threading at the bottom with blunt start threads
+---@field lead_in_ang2? any Specify angular length in degrees of the lead in section of the threading at the top with blunt start threads
+---@field end_len? any Specify the unthreaded length at the end after blunt start threads.  Default: 0
+---@field end_len1? any Specify unthreaded length at the bottom
+---@field end_len2? any Specify unthreaded length at the top
+---@field lead_in_shape? any Specify the shape of the thread lead in by giving a text string or function.  Default: "default"
+---@field teardrop? any If true, adds a teardrop profile to the back (Y+) side of the threaded rod, for 3d printability of horizontal holes. If numeric, specifies the proportional extra distance of the teardrop flat top from the screw center, or set to "max" for a pointed teardrop. Default: false
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
@@ -21848,33 +18361,9 @@ function bosl.threaded_nut(nutwidth, id, h, pitch, left_handed, starts, bevel, b
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/threading.scad#module-threaded_rod)
----@param d? any Outer diameter of threaded rod, or a triplet of [d_min, d_pitch, d_major].
----@param l? any length of threaded rod.
----@param pitch? any Length between threads.
----@param left_handed? any if true, create left-handed threads.  Default = false
----@param bevel? any if true, bevel the thread ends.  Default: false
----@param bevel1? any if true bevel the bottom end.
----@param bevel2? any if true bevel the top end.
----@param blunt_start? any If true apply truncated blunt start threads at both ends.  Default: true
----@param blunt_start1? any If true apply truncated blunt start threads bottom end.
----@param blunt_start2? any If true apply truncated blunt start threads top end.
----@param lead_in? any Specify linear length of the lead in section of the threading with blunt start threads
----@param lead_in1? any Specify linear length of the lead in section of the threading at the bottom with blunt start threads
----@param lead_in2? any Specify linear length of the lead in section of the threading at the top with blunt start threads
----@param lead_in_shape? any Specify the shape of the thread lead in by giving a text string or function.  Default: "default"
----@param starts? any The number of lead starts.  Default: 1
----@param internal? any If true, make this a mask for making internal threads.
----@param d1? any Bottom outside diameter of threads.
----@param d2? any Top outside diameter of threads.
----@param length? any length of threaded rod.
----@param h? any length of threaded rod.
----@param height? any length of threaded rod.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@overload fun(args: bosl.threaded_rod.args): luacad.Shape
----@return luacad.Shape
-function bosl.threaded_rod(d, l, pitch, left_handed, bevel, bevel1, bevel2, blunt_start, blunt_start1, blunt_start2, lead_in, lead_in1, lead_in2, lead_in_shape, starts, internal, d1, d2, length, h, height, anchor, spin, orient) end
+---@param args? bosl.threaded_rod.args|number|number[]|string
+---@return luacad.Solid
+function bosl.threaded_rod(args) end
 
 ---@class bosl.tilt.args
 ---@field [1] any `to`
@@ -21917,7 +18406,7 @@ function bosl.threaded_rod(d, l, pitch, left_handed, bevel, bevel1, bevel2, blun
 ---@return any
 function bosl.tilt(to, cp, reverse, p) end
 
----@class bosl.top_half.args
+---@class bosl.top_half.args: bosl.shape_args
 ---@field [1] any `s`
 ---@field [2] any `z`
 ---@field [3] any `p`
@@ -21939,12 +18428,9 @@ function bosl.tilt(to, cp, reverse, p) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/partitions.scad#functionmodule-top_half)
----@param s? any Mask size to use.  Use a number larger than twice your object's largest axis.  If you make this too large, OpenSCAD's preview rendering may display the wrong half.  (Module version)  Default: 100
----@param z? any The Z coordinate of the cut-plane.  Default: 0
----@param p? any VNF, region or path to slice (function version)
----@overload fun(args: bosl.top_half.args): any
----@return any
-function bosl.top_half(s, z, p) end
+---@param args? bosl.top_half.args|number|number[]|string
+---@return luacad.Shape
+function bosl.top_half(args) end
 
 ---@class bosl.torus.args: bosl.shape_args
 ---@field [1] any `r_maj`
@@ -22033,19 +18519,17 @@ function bosl.torx_diam(size) end
 ---@return any
 function bosl.torx_info(size) end
 
----@class bosl.torx_mask.args
+---@class bosl.torx_mask.args: bosl.shape_args
 ---@field [1] any `size`
 ---@field [2] any `l`
 ---@field [3] any `center`
----@field [4] any `anchor`
----@field [5] any `spin`
----@field [6] any `orient`
 ---@field size? any Torx size.
 ---@field l? any Length of bit.
 ---@field center? any If true, centers mask vertically.
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
+---@field slop? any 
 
 ---Creates a mask for a torx drive recess.
 ---
@@ -22055,19 +18539,16 @@ function bosl.torx_info(size) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/screw_drive.scad#module-torx_mask)
----@param size? any Torx size.
----@param l? any Length of bit.
----@param center? any If true, centers mask vertically.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@overload fun(args: bosl.torx_mask.args): luacad.Shape
----@return luacad.Shape
-function bosl.torx_mask(size, l, center, anchor, spin, orient) end
+---@param args? bosl.torx_mask.args|number|number[]|string
+---@return luacad.Solid
+function bosl.torx_mask(args) end
 
----@class bosl.torx_mask2d.args
+---@class bosl.torx_mask2d.args: bosl.shape_args
 ---@field [1] any `size`
 ---@field size? any Torx size.
+---@field anchor? any 
+---@field spin? any 
+---@field slop? any 
 
 ---Creates the 2D cross section for a torx drive recess.
 ---
@@ -22077,10 +18558,9 @@ function bosl.torx_mask(size, l, center, anchor, spin, orient) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/screw_drive.scad#module-torx_mask2d)
----@param size? any Torx size.
----@overload fun(args: bosl.torx_mask2d.args): luacad.Shape
----@return luacad.Shape
-function bosl.torx_mask2d(size) end
+---@param args? bosl.torx_mask2d.args|number|number[]|string
+---@return luacad.Sketch
+function bosl.torx_mask2d(args) end
 
 ---@class bosl.translate.args
 ---@field [1] any `v`
@@ -22166,45 +18646,51 @@ function bosl.transpose(M, reverse) end
 ---@return luacad.Sketch
 function bosl.trapezoid(args) end
 
----@class bosl.trapezoidal_threaded_nut.args
+---@class bosl.trapezoidal_threaded_nut.args: bosl.shape_args
 ---@field [1] any `nutwidth`
 ---@field [2] any `id`
 ---@field [3] any `h`
 ---@field [4] any `pitch`
----@field [5] any `thread_angle`
----@field [6] any `flank_angle`
----@field [7] any `thread_depth`
----@field [8] any `left_handed`
----@field [9] any `starts`
----@field [10] any `bevel`
----@field [11] any `bevang`
----@field [12] any `ibevel`
----@field [13] any `thickness`
----@field [14] any `height`
----@field [15] any `l`
----@field [16] any `shape`
----@field [17] any `anchor`
----@field [18] any `spin`
----@field [19] any `orient`
 ---@field nutwidth? any flat to flat width of nut
 ---@field id? any inner diameter of threaded hole, measured from bottom of threads
 ---@field h? any height/thickness of nut.
 ---@field pitch? any Thread spacing.
 ---@field thread_angle? any Angle between two thread faces.  Default: 30
----@field flank_angle? any Angle of thread faces to plane perpendicular to screw.
 ---@field thread_depth? any Depth of the threads.  Default: pitch/2
+---@field shape? any specifies shape of nut, either "hex" or "square".  Default: "hex"
+---@field flank_angle? any Angle of thread faces to plane perpendicular to screw.
 ---@field left_handed? any if true, create left-handed threads.  Default = false
 ---@field starts? any The number of lead starts.  Default = 1
 ---@field bevel? any if true, bevel the outside of the nut.  Default: true for hex nuts, false for square nuts
+---@field bevel1? any if true, bevel the outside of the nut bottom.
+---@field bevel2? any if true, bevel the outside of the nut top.
 ---@field bevang? any set the angle for the outside nut bevel.  Default: 30
+---@field ibevel1? any if true bevel the inside, bottom end.
+---@field ibevel2? any if true bevel the inside, top end.
 ---@field ibevel? any if true, bevel the inside (the hole).   Default: true
 ---@field thickness? any height/thickness of nut.
 ---@field height? any height/thickness of nut.
+---@field id1? any 
+---@field id2? any 
+---@field length? any height/thickness of nut.
 ---@field l? any height/thickness of nut.
----@field shape? any specifies shape of nut, either "hex" or "square".  Default: "hex"
+---@field blunt_start? any If true apply truncated blunt start threads at both ends.  Default: true
+---@field blunt_start1? any If true apply truncated blunt start threads bottom end.
+---@field blunt_start2? any If true apply truncated blunt start threads top end.
+---@field lead_in? any Specify linear length of the lead in section of the threading with blunt start threads
+---@field lead_in1? any Specify linear length of the lead in section of the threading at the bottom with blunt start threads
+---@field lead_in2? any Specify linear length of the lead in section of the threading at the top with blunt start threads
+---@field lead_in_ang? any Specify angular length in degrees of the lead in section of the threading with blunt start threads
+---@field lead_in_ang1? any Specify angular length in degrees of the lead in section of the threading at the bottom with blunt start threads
+---@field lead_in_ang2? any Specify angular length in degrees of the lead in section of the threading at the top with blunt start threads
+---@field end_len? any Specify the unthreaded length at the end after blunt start threads.  Default: 0
+---@field end_len1? any Specify unthreaded length at the bottom
+---@field end_len2? any Specify unthreaded length at the top
+---@field lead_in_shape? any Specify the shape of the thread lead in by giving a text string or function.  Default: "default"
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
+---@field slop? any 
 
 ---Creates a trapezoidal threaded nut.
 ---
@@ -22219,74 +18705,24 @@ function bosl.trapezoid(args) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/threading.scad#module-trapezoidal_threaded_nut)
----@param nutwidth? any flat to flat width of nut
----@param id? any inner diameter of threaded hole, measured from bottom of threads
----@param h? any height/thickness of nut.
----@param pitch? any Thread spacing.
----@param thread_angle? any Angle between two thread faces.  Default: 30
----@param flank_angle? any Angle of thread faces to plane perpendicular to screw.
----@param thread_depth? any Depth of the threads.  Default: pitch/2
----@param left_handed? any if true, create left-handed threads.  Default = false
----@param starts? any The number of lead starts.  Default = 1
----@param bevel? any if true, bevel the outside of the nut.  Default: true for hex nuts, false for square nuts
----@param bevang? any set the angle for the outside nut bevel.  Default: 30
----@param ibevel? any if true, bevel the inside (the hole).   Default: true
----@param thickness? any height/thickness of nut.
----@param height? any height/thickness of nut.
----@param l? any height/thickness of nut.
----@param shape? any specifies shape of nut, either "hex" or "square".  Default: "hex"
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@overload fun(args: bosl.trapezoidal_threaded_nut.args): luacad.Shape
----@return luacad.Shape
-function bosl.trapezoidal_threaded_nut(nutwidth, id, h, pitch, thread_angle, flank_angle, thread_depth, left_handed, starts, bevel, bevang, ibevel, thickness, height, l, shape, anchor, spin, orient) end
+---@param args? bosl.trapezoidal_threaded_nut.args|number|number[]|string
+---@return luacad.Solid
+function bosl.trapezoidal_threaded_nut(args) end
 
----@class bosl.trapezoidal_threaded_rod.args
+---@class bosl.trapezoidal_threaded_rod.args: bosl.shape_args
 ---@field [1] any `d`
 ---@field [2] any `l`
 ---@field [3] any `pitch`
----@field [4] any `thread_angle`
----@field [5] any `flank_angle`
----@field [6] any `thread_depth`
----@field [7] any `left_handed`
----@field [8] any `bevel`
----@field [9] any `bevel1`
----@field [10] any `bevel2`
----@field [11] any `blunt_start`
----@field [12] any `blunt_start1`
----@field [13] any `blunt_start2`
----@field [14] any `lead_in`
----@field [15] any `lead_in1`
----@field [16] any `lead_in2`
----@field [17] any `lead_in_shape`
----@field [18] any `starts`
----@field [19] any `internal`
----@field [20] any `d1`
----@field [21] any `d2`
----@field [22] any `length`
----@field [23] any `h`
----@field [24] any `height`
----@field [25] any `anchor`
----@field [26] any `spin`
----@field [27] any `orient`
 ---@field d? any Outer diameter of threaded rod.
 ---@field l? any Length of threaded rod.
 ---@field pitch? any Thread spacing.
 ---@field thread_angle? any Angle between two thread faces.  Default: 30
----@field flank_angle? any Angle of thread faces to plane perpendicular to screw.
 ---@field thread_depth? any Depth of threads.  Default: pitch/2
+---@field flank_angle? any Angle of thread faces to plane perpendicular to screw.
 ---@field left_handed? any If true, create left-handed threads.  Default: false
 ---@field bevel? any if true, bevel the thread ends.  Default: false
 ---@field bevel1? any if true bevel the bottom end.
 ---@field bevel2? any if true bevel the top end.
----@field blunt_start? any If true apply truncated blunt start threads at both ends.  Default: true
----@field blunt_start1? any If true apply truncated blunt start threads bottom end.
----@field blunt_start2? any If true apply truncated blunt start threads top end.
----@field lead_in? any Specify linear length of the lead in section of the threading with blunt start threads
----@field lead_in1? any Specify linear length of the lead in section of the threading at the bottom with blunt start threads
----@field lead_in2? any Specify linear length of the lead in section of the threading at the top with blunt start threads
----@field lead_in_shape? any Specify the shape of the thread lead in by giving a text string or function.  Default: "default"
 ---@field starts? any The number of lead starts.  Default: 1
 ---@field internal? any If true, make this a mask for making internal threads.  Default: false
 ---@field d1? any Bottom outside diameter of threads.
@@ -22294,9 +18730,24 @@ function bosl.trapezoidal_threaded_nut(nutwidth, id, h, pitch, thread_angle, fla
 ---@field length? any Length of threaded rod.
 ---@field h? any Length of threaded rod.
 ---@field height? any Length of threaded rod.
+---@field blunt_start? any If true apply truncated blunt start threads at both ends.  Default: true
+---@field blunt_start1? any If true apply truncated blunt start threads bottom end.
+---@field blunt_start2? any If true apply truncated blunt start threads top end.
+---@field lead_in? any Specify linear length of the lead in section of the threading with blunt start threads
+---@field lead_in1? any Specify linear length of the lead in section of the threading at the bottom with blunt start threads
+---@field lead_in2? any Specify linear length of the lead in section of the threading at the top with blunt start threads
+---@field lead_in_ang? any Specify angular length in degrees of the lead in section of the threading with blunt start threads
+---@field lead_in_ang1? any Specify angular length in degrees of the lead in section of the threading at the bottom with blunt start threads
+---@field lead_in_ang2? any Specify angular length in degrees of the lead in section of the threading at the top with blunt start threads
+---@field end_len? any Specify the unthreaded length at the end after blunt start threads.  Default: 0
+---@field end_len1? any Specify unthreaded length at the bottom
+---@field end_len2? any Specify unthreaded length at the top
+---@field lead_in_shape? any Specify the shape of the thread lead in by giving a text string or function.  Default: "default"
+---@field teardrop? any If true, adds a teardrop profile to the back (Y+) side of the threaded rod, for 3d printability of horizontal holes. If numeric, specifies the proportional extra distance of the teardrop flat top from the screw center, or set to "max" for a pointed teardrop. Default: false
 ---@field anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
 ---@field spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
 ---@field orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
+---@field slop? any 
 
 ---Creates a trapezoidal threaded rod.
 ---
@@ -22315,36 +18766,9 @@ function bosl.trapezoidal_threaded_nut(nutwidth, id, h, pitch, thread_angle, fla
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/threading.scad#module-trapezoidal_threaded_rod)
----@param d? any Outer diameter of threaded rod.
----@param l? any Length of threaded rod.
----@param pitch? any Thread spacing.
----@param thread_angle? any Angle between two thread faces.  Default: 30
----@param flank_angle? any Angle of thread faces to plane perpendicular to screw.
----@param thread_depth? any Depth of threads.  Default: pitch/2
----@param left_handed? any If true, create left-handed threads.  Default: false
----@param bevel? any if true, bevel the thread ends.  Default: false
----@param bevel1? any if true bevel the bottom end.
----@param bevel2? any if true bevel the top end.
----@param blunt_start? any If true apply truncated blunt start threads at both ends.  Default: true
----@param blunt_start1? any If true apply truncated blunt start threads bottom end.
----@param blunt_start2? any If true apply truncated blunt start threads top end.
----@param lead_in? any Specify linear length of the lead in section of the threading with blunt start threads
----@param lead_in1? any Specify linear length of the lead in section of the threading at the bottom with blunt start threads
----@param lead_in2? any Specify linear length of the lead in section of the threading at the top with blunt start threads
----@param lead_in_shape? any Specify the shape of the thread lead in by giving a text string or function.  Default: "default"
----@param starts? any The number of lead starts.  Default: 1
----@param internal? any If true, make this a mask for making internal threads.  Default: false
----@param d1? any Bottom outside diameter of threads.
----@param d2? any Top outside diameter of threads.
----@param length? any Length of threaded rod.
----@param h? any Length of threaded rod.
----@param height? any Length of threaded rod.
----@param anchor? any Translate so anchor point is at origin (0,0,0).  See [anchor](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-anchor).  Default: `CENTER`
----@param spin? any Rotate this many degrees around the Z axis after anchor.  See [spin](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-spin).  Default: `0`
----@param orient? any Vector to rotate top towards, after spin.  See [orient](https://github.com/BelfrySCAD/BOSL2/wiki/attachments.scad#subsection-orient).  Default: `UP`
----@overload fun(args: bosl.trapezoidal_threaded_rod.args): luacad.Shape
----@return luacad.Shape
-function bosl.trapezoidal_threaded_rod(d, l, pitch, thread_angle, flank_angle, thread_depth, left_handed, bevel, bevel1, bevel2, blunt_start, blunt_start1, blunt_start2, lead_in, lead_in1, lead_in2, lead_in_shape, starts, internal, d1, d2, length, h, height, anchor, spin, orient) end
+---@param args? bosl.trapezoidal_threaded_rod.args|number|number[]|string
+---@return luacad.Solid
+function bosl.trapezoidal_threaded_rod(args) end
 
 ---Returns a list of overlapping consecutive triplets in a list.
 ---
@@ -22364,188 +18788,21 @@ function bosl.trapezoidal_threaded_rod(d, l, pitch, thread_angle, flank_angle, t
 ---@return any
 function bosl.triplet(list, wrap) end
 
----@class bosl.tripod_mount.args
+---@class bosl.tripod_mount.args: bosl.shape_args
 ---@field [1] any `size`
----@field [2] any `h`
----@field [3] any `l`
----@field [4] any `w`
----@field [5] any `d`
----@field [6] any `od`
----@field [7] any `id`
----@field [8] any `length`
----@field [9] any `width`
----@field [10] any `height`
----@field [11] any `thickness`
----@field [12] any `thick`
----@field [13] any `wall`
----@field [14] any `strut`
----@field [15] any `base`
----@field [16] any `ang`
----@field [17] any `angle`
----@field [18] any `slide`
----@field [19] any `n`
----@field [20] any `r`
----@field [21] any `extents`
----@field [22] any `bracing`
----@field [23] any `clipthick`
----@field [24] any `shaft`
----@field [25] any `shaft_len`
----@field [26] any `depth`
----@field [27] any `trade_size`
----@field [28] any `tab`
----@field [29] any `tabwall`
----@field [30] any `max_bridge`
----@field [31] any `wirediam`
----@field [32] any `path`
----@field [33] any `cubes`
----@field [34] any `gaps`
----@field [35] any `segs`
----@field [36] any `offset`
----@field [37] any `inner`
----@field [38] any `arm_height`
----@field [39] any `layerheight`
----@field [40] any `foldangle`
----@field [41] any `hingegap`
----@field [42] any `neck_d`
----@field [43] any `thread_od`
----@field [44] any `support_d`
----@field [45] any `pitch`
----@field [46] any `tolerance`
----@field [47] any `neck_od`
----@field [48] any `texture`
----@field [49] any `support`
----@field [50] any `name`
----@field [51] any `nub_depth`
----@field [52] any `slot`
----@field [53] any `compression`
----@field [54] any `lev`
----@field [55] any `anchor`
----@field [56] any `spin`
----@field [57] any `orient`
----@field [58] any `fn`
----@field [59] any `cone`
+---@field [2] any `thickness`
+---@field [3] any `anchor`
+---@field [4] any `spin`
+---@field [5] any `orient`
 ---@field size? any 
----@field h? any 
----@field l? any 
----@field w? any 
----@field d? any 
----@field od? any 
----@field id? any 
----@field length? any 
----@field width? any 
----@field height? any 
 ---@field thickness? any 
----@field thick? any 
----@field wall? any 
----@field strut? any 
----@field base? any 
----@field ang? any 
----@field angle? any 
----@field slide? any 
----@field n? any 
----@field r? any 
----@field extents? any 
----@field bracing? any 
----@field clipthick? any 
----@field shaft? any 
----@field shaft_len? any 
----@field depth? any 
----@field trade_size? any 
----@field tab? any 
----@field tabwall? any 
----@field max_bridge? any 
----@field wirediam? any 
----@field path? any 
----@field cubes? any 
----@field gaps? any 
----@field segs? any 
----@field offset? any 
----@field inner? any 
----@field arm_height? any 
----@field layerheight? any 
----@field foldangle? any 
----@field hingegap? any 
----@field neck_d? any 
----@field thread_od? any 
----@field support_d? any 
----@field pitch? any 
----@field tolerance? any 
----@field neck_od? any 
----@field texture? any 
----@field support? any 
----@field name? any 
----@field nub_depth? any 
----@field slot? any 
----@field compression? any 
----@field lev? any 
 ---@field anchor? any 
 ---@field spin? any 
 ---@field orient? any 
----@field fn? any 
----@field cone? any 
 
----@param size? any 
----@param h? any 
----@param l? any 
----@param w? any 
----@param d? any 
----@param od? any 
----@param id? any 
----@param length? any 
----@param width? any 
----@param height? any 
----@param thickness? any 
----@param thick? any 
----@param wall? any 
----@param strut? any 
----@param base? any 
----@param ang? any 
----@param angle? any 
----@param slide? any 
----@param n? any 
----@param r? any 
----@param extents? any 
----@param bracing? any 
----@param clipthick? any 
----@param shaft? any 
----@param shaft_len? any 
----@param depth? any 
----@param trade_size? any 
----@param tab? any 
----@param tabwall? any 
----@param max_bridge? any 
----@param wirediam? any 
----@param path? any 
----@param cubes? any 
----@param gaps? any 
----@param segs? any 
----@param offset? any 
----@param inner? any 
----@param arm_height? any 
----@param layerheight? any 
----@param foldangle? any 
----@param hingegap? any 
----@param neck_d? any 
----@param thread_od? any 
----@param support_d? any 
----@param pitch? any 
----@param tolerance? any 
----@param neck_od? any 
----@param texture? any 
----@param support? any 
----@param name? any 
----@param nub_depth? any 
----@param slot? any 
----@param compression? any 
----@param lev? any 
----@param anchor? any 
----@param spin? any 
----@param orient? any 
----@param fn? any 
----@param cone? any 
----@overload fun(args: bosl.tripod_mount.args): any
----@return any
-function bosl.tripod_mount(size, h, l, w, d, od, id, length, width, height, thickness, thick, wall, strut, base, ang, angle, slide, n, r, extents, bracing, clipthick, shaft, shaft_len, depth, trade_size, tab, tabwall, max_bridge, wirediam, path, cubes, gaps, segs, offset, inner, arm_height, layerheight, foldangle, hingegap, neck_d, thread_od, support_d, pitch, tolerance, neck_od, texture, support, name, nub_depth, slot, compression, lev, anchor, spin, orient, fn, cone) end
+---@param args? bosl.tripod_mount.args|number|number[]|string
+---@return luacad.Shape
+function bosl.tripod_mount(args) end
 
 ---@class bosl.tube.args: bosl.shape_args
 ---@field [1] any `h`
@@ -23767,13 +20024,11 @@ function bosl.vnf_wireframe(vnf, width) end
 ---@return luacad.Solid
 function bosl.wedge(args) end
 
----@class bosl.wire_bundle.args
+---@class bosl.wire_bundle.args: bosl.shape_args
 ---@field [1] any `path`
 ---@field [2] any `wires`
 ---@field [3] any `wirediam`
 ---@field [4] any `rounding`
----@field [5] any `wirenum`
----@field [6] any `corner_steps`
 ---@field path? any The 3D path that the wire bundle should follow.
 ---@field wires? any The number of wires in the wire bundle.
 ---@field wirediam? any The diameter of each wire in the bundle.
@@ -23793,198 +20048,27 @@ function bosl.wedge(args) end
 ---```
 ---
 ---[BOSL2 documentation](https://github.com/BelfrySCAD/BOSL2/wiki/wiring.scad#module-wire_bundle)
----@param path? any The 3D path that the wire bundle should follow.
----@param wires? any The number of wires in the wire bundle.
----@param wirediam? any The diameter of each wire in the bundle.
----@param rounding? any The radius that the path corners will be rounded to.
----@param wirenum? any The first wire's offset into the color table.
----@param corner_steps? any The corner roundings in the path will be converted into this number of segments.
----@overload fun(args: bosl.wire_bundle.args): luacad.Shape
----@return luacad.Shape
-function bosl.wire_bundle(path, wires, wirediam, rounding, wirenum, corner_steps) end
+---@param args? bosl.wire_bundle.args|number|number[]|string
+---@return luacad.Solid
+function bosl.wire_bundle(args) end
 
----@class bosl.wiring.args
----@field [1] any `size`
----@field [2] any `h`
----@field [3] any `l`
----@field [4] any `w`
----@field [5] any `d`
----@field [6] any `od`
----@field [7] any `id`
----@field [8] any `length`
----@field [9] any `width`
----@field [10] any `height`
----@field [11] any `thickness`
----@field [12] any `thick`
----@field [13] any `wall`
----@field [14] any `strut`
----@field [15] any `base`
----@field [16] any `ang`
----@field [17] any `angle`
----@field [18] any `slide`
----@field [19] any `n`
----@field [20] any `r`
----@field [21] any `extents`
----@field [22] any `bracing`
----@field [23] any `clipthick`
----@field [24] any `shaft`
----@field [25] any `shaft_len`
----@field [26] any `depth`
----@field [27] any `trade_size`
----@field [28] any `tab`
----@field [29] any `tabwall`
----@field [30] any `max_bridge`
----@field [31] any `wirediam`
----@field [32] any `path`
----@field [33] any `cubes`
----@field [34] any `gaps`
----@field [35] any `segs`
----@field [36] any `offset`
----@field [37] any `inner`
----@field [38] any `arm_height`
----@field [39] any `layerheight`
----@field [40] any `foldangle`
----@field [41] any `hingegap`
----@field [42] any `neck_d`
----@field [43] any `thread_od`
----@field [44] any `support_d`
----@field [45] any `pitch`
----@field [46] any `tolerance`
----@field [47] any `neck_od`
----@field [48] any `texture`
----@field [49] any `support`
----@field [50] any `name`
----@field [51] any `nub_depth`
----@field [52] any `slot`
----@field [53] any `compression`
----@field [54] any `lev`
----@field [55] any `anchor`
----@field [56] any `spin`
----@field [57] any `orient`
----@field [58] any `fn`
----@field [59] any `cone`
----@field size? any 
----@field h? any 
----@field l? any 
----@field w? any 
----@field d? any 
----@field od? any 
----@field id? any 
----@field length? any 
----@field width? any 
----@field height? any 
----@field thickness? any 
----@field thick? any 
----@field wall? any 
----@field strut? any 
----@field base? any 
----@field ang? any 
----@field angle? any 
----@field slide? any 
----@field n? any 
----@field r? any 
----@field extents? any 
----@field bracing? any 
----@field clipthick? any 
----@field shaft? any 
----@field shaft_len? any 
----@field depth? any 
----@field trade_size? any 
----@field tab? any 
----@field tabwall? any 
----@field max_bridge? any 
----@field wirediam? any 
+---@class bosl.wiring.args: bosl.shape_args
+---@field [1] any `path`
+---@field [2] any `n`
+---@field [3] any `wirediam`
+---@field [4] any `rounding`
+---@field [5] any `wirenum`
+---@field [6] any `corner_steps`
 ---@field path? any 
----@field cubes? any 
----@field gaps? any 
----@field segs? any 
----@field offset? any 
----@field inner? any 
----@field arm_height? any 
----@field layerheight? any 
----@field foldangle? any 
----@field hingegap? any 
----@field neck_d? any 
----@field thread_od? any 
----@field support_d? any 
----@field pitch? any 
----@field tolerance? any 
----@field neck_od? any 
----@field texture? any 
----@field support? any 
----@field name? any 
----@field nub_depth? any 
----@field slot? any 
----@field compression? any 
----@field lev? any 
----@field anchor? any 
----@field spin? any 
----@field orient? any 
----@field fn? any 
----@field cone? any 
+---@field n? any 
+---@field wirediam? any 
+---@field rounding? any 
+---@field wirenum? any 
+---@field corner_steps? any 
 
----@param size? any 
----@param h? any 
----@param l? any 
----@param w? any 
----@param d? any 
----@param od? any 
----@param id? any 
----@param length? any 
----@param width? any 
----@param height? any 
----@param thickness? any 
----@param thick? any 
----@param wall? any 
----@param strut? any 
----@param base? any 
----@param ang? any 
----@param angle? any 
----@param slide? any 
----@param n? any 
----@param r? any 
----@param extents? any 
----@param bracing? any 
----@param clipthick? any 
----@param shaft? any 
----@param shaft_len? any 
----@param depth? any 
----@param trade_size? any 
----@param tab? any 
----@param tabwall? any 
----@param max_bridge? any 
----@param wirediam? any 
----@param path? any 
----@param cubes? any 
----@param gaps? any 
----@param segs? any 
----@param offset? any 
----@param inner? any 
----@param arm_height? any 
----@param layerheight? any 
----@param foldangle? any 
----@param hingegap? any 
----@param neck_d? any 
----@param thread_od? any 
----@param support_d? any 
----@param pitch? any 
----@param tolerance? any 
----@param neck_od? any 
----@param texture? any 
----@param support? any 
----@param name? any 
----@param nub_depth? any 
----@param slot? any 
----@param compression? any 
----@param lev? any 
----@param anchor? any 
----@param spin? any 
----@param orient? any 
----@param fn? any 
----@param cone? any 
----@overload fun(args: bosl.wiring.args): any
----@return any
-function bosl.wiring(size, h, l, w, d, od, id, length, width, height, thickness, thick, wall, strut, base, ang, angle, slide, n, r, extents, bracing, clipthick, shaft, shaft_len, depth, trade_size, tab, tabwall, max_bridge, wirediam, path, cubes, gaps, segs, offset, inner, arm_height, layerheight, foldangle, hingegap, neck_d, thread_od, support_d, pitch, tolerance, neck_od, texture, support, name, nub_depth, slot, compression, lev, anchor, spin, orient, fn, cone) end
+---@param args? bosl.wiring.args|number|number[]|string
+---@return luacad.Shape
+function bosl.wiring(args) end
 
 ---@class bosl.worm.args
 ---@field [1] any `circ_pitch`

@@ -3,9 +3,10 @@
 //! All functions are registered under the `bosl` Lua namespace table so they
 //! can be called as `bosl.cuboid(...)`, `bosl.cyl(...)`, etc.
 //!
-//! Shapes are built from LuaCAD's own primitives, so `bosl.*` renders,
-//! previews and exports to a mesh without OpenSCAD or the BOSL2 library
-//! installed. Exporting to `.scad` still writes the BOSL2 call itself,
+//! Shapes are built from LuaCAD's own primitives, and parts that have to fit
+//! something else by evaluating an embedded copy of BOSL2 (see [`upstream`]),
+//! so `bosl.*` renders, previews and exports to a mesh without OpenSCAD or the
+//! BOSL2 library installed. Exporting to `.scad` still writes the BOSL2 call itself,
 //! together with the `include <BOSL2/std.scad>` directive and any extra
 //! module includes (threading, gears, screws, …), which keeps the exported
 //! file as short and readable as the script that produced it.
@@ -25,25 +26,22 @@ pub mod heightfield;
 pub mod isosurface;
 pub mod linalg;
 pub mod lists;
-pub mod masks;
 pub mod math;
 pub mod metric;
 pub mod nurbs;
 pub mod offset2d;
 pub mod parts;
-pub mod parts_extra;
 pub mod paths;
 pub mod regions;
 pub mod rounding;
-pub mod screws;
 pub mod shapes2d;
 pub mod shapes3d;
 pub mod signature;
 pub mod sweeps;
 pub mod textures;
-pub mod threading;
 pub mod transforms;
 pub mod turtle;
+pub mod upstream;
 pub mod value;
 pub mod vecmath;
 pub mod vectors;
@@ -106,9 +104,10 @@ fn format_f64(v: f64) -> String {
 
 /// Convert a Lua table to an OpenSCAD array like `[1, 2, 3]`.
 ///
-/// A table with only string keys is one of BOSL2's structs — the end
-/// treatment an `os_*` constructor hands back, say — which OpenSCAD spells as
-/// a flat list of alternating keys and values, `["type", "circle", "r", 3]`.
+/// A table with only string keys is one of BOSL2's structs. The end treatment
+/// an `os_*` constructor hands back, which says what it is "for", is a flat
+/// list of alternating keys and values, `["for", "offset_sweep", "r", 3]`; any
+/// other, such as a `screw_info()`, is a list of pairs, `[["pitch", 1]]`.
 /// Reading only the array part would export it as `[]`, which BOSL2 reads as
 /// "no treatment at all" and silently builds the wrong shape.
 fn lua_table_to_scad_array(t: &mlua::Table) -> String {
@@ -148,9 +147,13 @@ fn lua_table_to_scad_array(t: &mlua::Table) -> String {
     };
     rank(&a.0).cmp(&rank(&b.0)).then_with(|| a.0.cmp(&b.0))
   });
+  let flat = fields[0].0 == "for";
   let parts: Vec<String> = fields
     .iter()
-    .flat_map(|(k, v)| [format!("\"{k}\""), v.clone()])
+    .map(|(k, v)| match flat {
+      true => format!("\"{k}\", {v}"),
+      false => format!("[\"{k}\", {v}]"),
+    })
     .collect();
   format!("[{}]", parts.join(", "))
 }
@@ -164,7 +167,7 @@ fn lua_table_to_scad_array(t: &mlua::Table) -> String {
 /// variables there, and carry a sigil that Lua names cannot have.
 pub(crate) fn scad_param(name: &str) -> String {
   match name {
-    "fn" | "fa" | "fs" => format!("${name}"),
+    "fn" | "fa" | "fs" | "slop" => format!("${name}"),
     _ => name.to_string(),
   }
 }
@@ -878,8 +881,6 @@ pub fn register_bosl(lua: &Lua) -> LuaResult<()> {
   register_shapes2d(lua, &bosl)?;
   register_transforms(lua, &bosl)?;
   register_distributors(lua, &bosl)?;
-  register_partitions(lua, &bosl)?;
-  register_masks(lua, &bosl)?;
   register_paths(lua, &bosl)?;
   register_regions(lua, &bosl)?;
   extras::register(lua, &bosl)?;
@@ -887,7 +888,6 @@ pub fn register_bosl(lua: &Lua) -> LuaResult<()> {
   isosurface::register(lua, &bosl)?;
   nurbs::register(lua, &bosl)?;
   metric::register(lua, &bosl)?;
-  parts_extra::register(lua, &bosl)?;
   turtle::register(lua, &bosl)?;
   attachments::register(lua, &bosl)?;
   register_drawing(lua, &bosl)?;
@@ -897,22 +897,10 @@ pub fn register_bosl(lua: &Lua) -> LuaResult<()> {
   register_vnf(lua, &bosl)?;
 
   // Modules NOT in std.scad (need separate `include <BOSL2/X.scad>`)
-  register_threading(lua, &bosl)?;
-  register_screws(lua, &bosl)?;
-  register_screw_drive(lua, &bosl)?;
   register_gears(lua, &bosl)?;
-  register_joiners(lua, &bosl)?;
-  register_sliders(lua, &bosl)?;
-  register_linear_bearings(lua, &bosl)?;
-  register_nema_steppers(lua, &bosl)?;
-  register_wiring(lua, &bosl)?;
-  register_walls(lua, &bosl)?;
-  register_ball_bearings(lua, &bosl)?;
-  register_bottlecaps(lua, &bosl)?;
-  register_cubetruss(lua, &bosl)?;
-  register_hinges(lua, &bosl)?;
-  register_polyhedra(lua, &bosl)?;
-  register_tripod_mounts(lua, &bosl)?;
+  // BOSL2 itself, for everything that has to fit something else
+  upstream::register(lua, &bosl)?;
+  parts::register(lua, &bosl)?;
 
   lua.globals().set("bosl", bosl)?;
   Ok(())
@@ -1144,23 +1132,6 @@ fn register_distributors(lua: &Lua, bosl: &mlua::Table) -> LuaResult<()> {
 }
 
 // ===========================================================================
-// partitions.scad  (included via std.scad)
-// ===========================================================================
-
-fn register_partitions(lua: &Lua, bosl: &mlua::Table) -> LuaResult<()> {
-  masks::register(lua, bosl)
-}
-
-// ===========================================================================
-// masks.scad  (included via std.scad)
-// ===========================================================================
-
-fn register_masks(_lua: &Lua, _bosl: &mlua::Table) -> LuaResult<()> {
-  // Registered with the partitions, which share their machinery.
-  Ok(())
-}
-
-// ===========================================================================
 // paths.scad  (included via std.scad)
 // ===========================================================================
 
@@ -1221,143 +1192,11 @@ fn register_vnf(lua: &Lua, bosl: &mlua::Table) -> LuaResult<()> {
 }
 
 // ===========================================================================
-// threading.scad  (NOT in std.scad — needs separate include)
-// ===========================================================================
-
-fn register_threading(lua: &Lua, bosl: &mlua::Table) -> LuaResult<()> {
-  threading::register(lua, bosl)
-}
-
-// ===========================================================================
-// screws.scad  (NOT in std.scad)
-// ===========================================================================
-
-fn register_screws(lua: &Lua, bosl: &mlua::Table) -> LuaResult<()> {
-  screws::register(lua, bosl)
-}
-
-// ===========================================================================
-// screw_drive.scad  (NOT in std.scad)
-// ===========================================================================
-
-fn register_screw_drive(_lua: &Lua, _bosl: &mlua::Table) -> LuaResult<()> {
-  // Registered with the threads, which share their tables.
-  Ok(())
-}
-
-// ===========================================================================
 // gears.scad  (NOT in std.scad)
 // ===========================================================================
 
 fn register_gears(lua: &Lua, bosl: &mlua::Table) -> LuaResult<()> {
   gears::register(lua, bosl)
-}
-
-// ===========================================================================
-// joiners.scad  (NOT in std.scad)
-// ===========================================================================
-
-fn register_joiners(lua: &Lua, bosl: &mlua::Table) -> LuaResult<()> {
-  parts::register(lua, bosl)
-}
-
-// ===========================================================================
-// sliders.scad  (NOT in std.scad)
-// ===========================================================================
-
-fn register_sliders(_lua: &Lua, _bosl: &mlua::Table) -> LuaResult<()> {
-  // Registered with the other mechanical parts, which share their tables.
-  Ok(())
-}
-
-// ===========================================================================
-// linear_bearings.scad  (NOT in std.scad)
-// ===========================================================================
-
-fn register_linear_bearings(_lua: &Lua, _bosl: &mlua::Table) -> LuaResult<()> {
-  // Registered with the other mechanical parts, which share their tables.
-  Ok(())
-}
-
-// ===========================================================================
-// nema_steppers.scad  (NOT in std.scad)
-// ===========================================================================
-
-fn register_nema_steppers(_lua: &Lua, _bosl: &mlua::Table) -> LuaResult<()> {
-  // Registered with the other mechanical parts, which share their tables.
-  Ok(())
-}
-
-// ===========================================================================
-// wiring.scad  (NOT in std.scad)
-// ===========================================================================
-
-fn register_wiring(_lua: &Lua, _bosl: &mlua::Table) -> LuaResult<()> {
-  // Registered with the other mechanical parts, which share their tables.
-  Ok(())
-}
-
-// ===========================================================================
-// walls.scad  (NOT in std.scad)
-// ===========================================================================
-
-fn register_walls(_lua: &Lua, _bosl: &mlua::Table) -> LuaResult<()> {
-  // Registered with the other mechanical parts, which share their tables.
-  Ok(())
-}
-
-// ===========================================================================
-// ball_bearings.scad  (NOT in std.scad)
-// ===========================================================================
-
-fn register_ball_bearings(_lua: &Lua, _bosl: &mlua::Table) -> LuaResult<()> {
-  // Registered with the other mechanical parts, which share their tables.
-  Ok(())
-}
-
-// ===========================================================================
-// bottlecaps.scad  (NOT in std.scad)
-// ===========================================================================
-
-fn register_bottlecaps(_lua: &Lua, _bosl: &mlua::Table) -> LuaResult<()> {
-  // Registered with the other mechanical parts, which share their tables.
-  Ok(())
-}
-
-// ===========================================================================
-// cubetruss.scad  (NOT in std.scad)
-// ===========================================================================
-
-fn register_cubetruss(_lua: &Lua, _bosl: &mlua::Table) -> LuaResult<()> {
-  // Registered with the other mechanical parts, which share their tables.
-  Ok(())
-}
-
-// ===========================================================================
-// hinges.scad  (NOT in std.scad)
-// ===========================================================================
-
-fn register_hinges(_lua: &Lua, _bosl: &mlua::Table) -> LuaResult<()> {
-  // Registered with the other mechanical parts, which share their tables.
-  Ok(())
-}
-
-// ===========================================================================
-// polyhedra.scad  (NOT in std.scad)
-// ===========================================================================
-
-fn register_polyhedra(_lua: &Lua, _bosl: &mlua::Table) -> LuaResult<()> {
-  // Registered with the other mechanical parts, which share their tables.
-  Ok(())
-}
-
-// ===========================================================================
-// tripod_mounts.scad  (NOT in std.scad)
-// ===========================================================================
-
-fn register_tripod_mounts(_lua: &Lua, _bosl: &mlua::Table) -> LuaResult<()> {
-  // Registered with the other mechanical parts, which share their tables.
-  Ok(())
 }
 
 // ===========================================================================

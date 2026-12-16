@@ -62,7 +62,8 @@ pub enum ScadNode {
     center: bool,
     twist: f32,
     slices: u32,
-    scale: f32,
+    /// How much the top is scaled along x and along y.
+    scale: [f32; 2],
     child: Box<ScadNode>,
   },
   RotateExtrude {
@@ -516,8 +517,15 @@ impl ScadNode {
         if *slices > 0 {
           params.push_str(&format!(", slices = {}", slices));
         }
-        if *scale != 1.0 {
-          params.push_str(&format!(", scale = {}", fmt_f32(*scale)));
+        let [sx, sy] = *scale;
+        if sx != sy {
+          params.push_str(&format!(
+            ", scale = [{}, {}]",
+            fmt_f32(sx),
+            fmt_f32(sy)
+          ));
+        } else if sx != 1.0 {
+          params.push_str(&format!(", scale = {}", fmt_f32(sx)));
         }
         let _ = writeln!(out, "linear_extrude({}) {{", params);
         child.write_to(out, depth + 1);
@@ -1066,7 +1074,7 @@ mod tests {
       center: false,
       twist: 0.0,
       slices: 0,
-      scale: 1.0,
+      scale: [1.0, 1.0],
       child: Box::new(ScadNode::Circle {
         r: 5.0,
         segments: 32,

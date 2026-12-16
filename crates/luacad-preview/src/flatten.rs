@@ -405,17 +405,17 @@ fn node_bbox(node: &ScadNode) -> Option<Aabb> {
       };
       // A twisted profile sweeps a circle; an untwisted one only grows by
       // the top scale. Either way a radius bound around the axis covers it.
-      let grow = scale.abs().max(1.0);
+      let [gx, gy] = scale.map(|s| s.abs().max(1.0));
       if *twist != 0.0 {
         let r = [min[0].abs(), max[0].abs(), min[1].abs(), max[1].abs()]
           .into_iter()
           .fold(0.0f32, f32::max)
-          * grow;
+          * gx.max(gy);
         Some(([-r, -r, z0], [r, r, z1]))
       } else {
         Some((
-          [min[0] * grow, min[1] * grow, z0],
-          [max[0] * grow, max[1] * grow, z1],
+          [min[0].min(min[0] * gx), min[1].min(min[1] * gy), z0],
+          [max[0].max(max[0] * gx), max[1].max(max[1] * gy), z1],
         ))
       }
     }
@@ -892,7 +892,8 @@ fn flatten_inner(
     }
     ScadNode::Polyhedron { points, faces } => {
       let verts = tessellate_polyhedron(points, faces);
-      make_leaf_group(verts, ctx, op, 1)
+      let layers = depth_layers(&verts);
+      make_leaf_group(verts, ctx, op, layers)
     }
 
     // --- 2D shapes: tessellated flat by Manifold ---
@@ -1214,40 +1215,8 @@ fn manifold_rounded_cube(
 }
 
 fn tessellate_sphere(r: f32, segments: u32) -> Vec<[f32; 3]> {
-  let segs = segments.max(4) as usize;
-  let rings = segs / 2; // latitude divisions
-
-  let mut verts = Vec::new();
-  for j in 0..rings {
-    let theta0 = PI * j as f32 / rings as f32;
-    let theta1 = PI * (j + 1) as f32 / rings as f32;
-    let (s0, c0) = (theta0.sin(), theta0.cos());
-    let (s1, c1) = (theta1.sin(), theta1.cos());
-    for i in 0..segs {
-      let phi0 = 2.0 * PI * i as f32 / segs as f32;
-      let phi1 = 2.0 * PI * (i + 1) as f32 / segs as f32;
-      let (sp0, cp0) = (phi0.sin(), phi0.cos());
-      let (sp1, cp1) = (phi1.sin(), phi1.cos());
-
-      let p00 = [r * s0 * cp0, r * s0 * sp0, r * c0];
-      let p10 = [r * s1 * cp0, r * s1 * sp0, r * c1];
-      let p01 = [r * s0 * cp1, r * s0 * sp1, r * c0];
-      let p11 = [r * s1 * cp1, r * s1 * sp1, r * c1];
-
-      // Two triangles per quad (skip degenerate triangles at poles)
-      if j > 0 {
-        verts.push(p00);
-        verts.push(p10);
-        verts.push(p01);
-      }
-      if j < rings - 1 {
-        verts.push(p01);
-        verts.push(p10);
-        verts.push(p11);
-      }
-    }
-  }
-  verts
+  let (points, faces) = luacad::export::sphere_rings(r, segments);
+  tessellate_polyhedron(&points, &faces)
 }
 
 fn tessellate_cylinder(
@@ -1305,24 +1274,72 @@ fn tessellate_polyhedron(
   faces: &[Vec<usize>],
 ) -> Vec<[f32; 3]> {
   // A polyhedron's faces follow OpenSCAD's convention — vertices clockwise
-  // seen from outside — which is what Manifold and csgrs take as outward.
-  // The GPU pipeline's front face is counter-clockwise, like the triangles
-  // `tessellate_cube` and friends emit, so each fan triangle is reversed
-  // here; drawn as given, every user polyhedron was inside-out in the CSG
-  // pass and lost the far side of a subtraction.
-  let mut verts = Vec::new();
-  for face in faces {
-    if face.len() < 3 {
+  // seen from outside. The GPU pipeline's front face is counter-clockwise, like
+  // the triangles `tessellate_cube` and friends emit, which is how
+  // `face_triangles` returns them; drawn as given, every user polyhedron was
+  // inside-out in the CSG pass and lost the far side of a subtraction.
+  faces
+    .iter()
+    .flat_map(|face| luacad::export::face_triangles(points, face))
+    .flatten()
+    .map(|i| points[i])
+    .collect()
+}
+
+/// How many front faces of a mesh a ray may cross, which is how many layers
+/// the CSG pass has to peel to see all of it.
+///
+/// Counted along a grid of rays in each axis' direction. Those are the ones
+/// that matter for what people draw: the turns of a thread all lie behind one
+/// another seen along the rod, and from no other side are there more.
+fn depth_layers(vertices: &[[f32; 3]]) -> u32 {
+  const RAYS: usize = 64;
+  let Some((min, max)) = bbox_of_points(vertices.iter()) else {
+    return 1;
+  };
+  let mut deepest = 1;
+  for axis in 0..3 {
+    let (u, v) = ((axis + 1) % 3, (axis + 2) % 3);
+    let step = |k: usize| (max[k] - min[k]) as f64 / RAYS as f64;
+    if step(u) <= 0.0 || step(v) <= 0.0 {
       continue;
     }
-    let v0 = points[face[0]];
-    for i in 1..face.len() - 1 {
-      verts.push(v0);
-      verts.push(points[face[i + 1]]);
-      verts.push(points[face[i]]);
+    // Off the middle of the cells, where modelled edges like to be.
+    let ray = |k: usize, i: usize| {
+      let off = if k == u { 0.4142 } else { 0.5772 };
+      min[k] as f64 + (i as f64 + off) * step(k)
+    };
+    let cells = |k: usize, a: f64, b: f64| {
+      let cell = |x: f64| ((x - min[k] as f64) / step(k)).max(0.0) as usize;
+      cell(a)..(cell(b) + 1).min(RAYS)
+    };
+    let mut crossed = vec![0u32; RAYS * RAYS];
+    for triangle in vertices.as_chunks::<3>().0 {
+      let [a, b, c] = triangle.map(|p| [p[u] as f64, p[v] as f64]);
+      let side = |p: [f64; 2], q: [f64; 2], x: f64, y: f64| {
+        (q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0])
+      };
+      if side(a, b, c[0], c[1]) <= 0.0 {
+        continue;
+      }
+      let low = |k: usize| a[k].min(b[k]).min(c[k]);
+      let high = |k: usize| a[k].max(b[k]).max(c[k]);
+      for i in cells(u, low(0), high(0)) {
+        for j in cells(v, low(1), high(1)) {
+          let (x, y) = (ray(u, i), ray(v, j));
+          if side(a, b, x, y) >= 0.0
+            && side(b, c, x, y) >= 0.0
+            && side(c, a, x, y) >= 0.0
+          {
+            crossed[i * RAYS + j] += 1;
+          }
+        }
+      }
     }
+    deepest = deepest.max(crossed.into_iter().max().unwrap_or(1));
   }
-  verts
+  // A ray between those of the grid may cross one more.
+  if deepest > 1 { deepest + 1 } else { 1 }
 }
 
 // ---------------------------------------------------------------------------
@@ -1970,25 +1987,11 @@ mod product_tests {
   }
 
   #[test]
-  fn threaded_rod_stays_in_the_product() {
-    // A rod expands to `(band ∪ core) ∩ bound`: one product per member,
-    // each trimmed by the bound, with the thread's own convexity — one
-    // layer per pitch — on the band so the CSG pass draws every flank.
+  fn a_thread_is_as_deep_as_it_has_turns() {
+    // Seen along the rod its turns lie behind one another, and the CSG pass
+    // has to peel a layer for each or draws holes where the deeper ones are.
     let scene =
       flatten_lua("render(bosl.threaded_rod({ d = 12, l = 30, pitch = 1.5 }))");
-    assert!(
-      scene.groups.len() >= 2,
-      "band and core as separate products"
-    );
-    for group in &scene.groups {
-      assert_eq!(group.primitives.len(), 2, "a member and the bound");
-      assert!(
-        group
-          .primitives
-          .iter()
-          .all(|p| p.operation == Operation::Intersection)
-      );
-    }
     let deepest = scene
       .groups
       .iter()
@@ -1997,14 +2000,19 @@ mod product_tests {
       .max()
       .unwrap();
     assert!(
-      deepest >= 20,
-      "20 turns promise at least 20 layers: {deepest}"
+      (20..=24).contains(&deepest),
+      "20 turns need about 20 layers: {deepest}"
     );
   }
 
   #[test]
+  fn a_convex_mesh_is_one_layer_deep() {
+    let scene = flatten_lua("render(bosl.octahedron(10))");
+    assert_eq!(scene.groups[0].primitives[0].convexity, 1);
+  }
+
+  #[test]
   fn intersected_thread_stays_in_the_product() {
-    // `X ∩ ((band ∪ core) ∩ bound)` = `(X ∩ band ∩ bound) ∪ (X ∩ core ∩ bound)`.
     let scene = flatten_lua(
       r#"
       render(
@@ -2013,10 +2021,8 @@ mod product_tests {
       )
       "#,
     );
-    assert!(scene.groups.len() >= 2);
-    for group in &scene.groups {
-      assert_eq!(group.primitives.len(), 3, "cube, a member and the bound");
-    }
+    use Operation::Intersection as I;
+    assert_eq!(group_ops(&scene), vec![vec![I, I]]);
   }
 
   /// Signed volume of a triangle soup: positive when the triangles wind

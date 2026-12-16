@@ -159,6 +159,16 @@ if (highlighted.ok) {
   )
 }
 
+// Parts that run BOSL2's own source recurse far deeper than anything else here,
+// on the one stack the module is linked with.
+const part = call(
+  "luacad_run",
+  `render(cube { {20, 20, 20}, center = true } - bosl.screw_hole { "M6,30", thread = true })
+   render(bosl.screw { "M6,20", head = "socket", drive = "hex" })
+   render(bosl.cubetruss { extents = 3 })`,
+)
+check("BOSL2's own parts run", part.ok, new TextDecoder().decode(part.payload))
+
 // A 2D outline is output in its own right, drawn flat at z = 0. The scene is
 // in the preview's GL axes, where CAD z is the second component.
 const outline = call("luacad_run", `render(square { 30, 20 } - circle { r = 6 })`)

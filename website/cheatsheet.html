@@ -259,7 +259,7 @@ bosl.star { n = 5, r = 10, ir = 5 }:linear_extrude(3)
 
 -- Parts libraries
 bosl.spur_gear { circ_pitch = 5, teeth = 20, thickness = 5 }
-bosl.screw { "M6x1", length = 20 }
+bosl.screw { "M6x1", length = 20, head = "socket", drive = "hex" }
 
 -- Transforms take the object as `p`
 bosl.zrot { 45, p = cube(4) }

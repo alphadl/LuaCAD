@@ -20,8 +20,28 @@ any release.
   full circle is rounded with.
 - All of BOSL2's parameters for gears, such as `herringbone`, `gear_spin`,
   `cutter_radius`, `shaft_angle` and `worm_starts`.
+- `linear_extrude` takes a `scale` per axis, as in `scale = {2, 1}`.
 
 ### Changed
+
+- `bosl`'s screws, nuts, threads, drive and edge masks, partitions, hinges,
+  joiners, walls, trusses, bearings, stepper motors, bottle necks and caps are
+  now built by running BOSL2's own source, which is part of the binary. They
+  have BOSL2's shapes, defaults, anchors and parameters, and report its error
+  messages. The ones LuaCAD had rebuilt by hand mostly differed. In
+  particular:
+  - `bosl.screw` has no head unless you pass one, such as `head = "socket"`.
+  - `bosl.screw_hole` has the clearance its tolerance asks for.
+  - `bosl.nut` follows ISO 4032, so M6 is 5.2 rather than 5 thick, and stands
+    on its base.
+  - Torx sizes were the wrong ones: T30 is 5.6 wide rather than 6.65.
+  - Parameters that BOSL2 does not have, such as `shaft` on
+    `bosl.nema17_stepper`, are refused, and those it requires have to be given.
+- `bosl.screw_info`, `bosl.nut_info` and the other functions that look up sizes
+  return what BOSL2's do. `bosl.lmXuu_info` is `{diameter, length}`, without
+  the bore, and `bosl.thread_specification` takes a screw's name or its
+  `bosl.screw_info`.
+- Spheres have the same rings of faces as in OpenSCAD.
 
 - Positional arguments to `bosl`'s gears, racks and worms now come in BOSL2's
   order for each shape, rather than in one order shared by all of them.
@@ -35,8 +55,17 @@ any release.
   the shapes of racks and of ring, bevel, crown, worm and planetary gears, now
   follow BOSL2. So do `bosl.gear_dist` and the other functions that say where
   gears mesh.
-- Threads from `bosl.threaded_rod`, `bosl.screw` and the like had flanks
-  steeper than 60°, which made rods and screws too bulky.
+- `bosl.half_of` cut slanted planes in the wrong place.
+- Subtracting a shape did nothing if it was a moved union with something empty
+  in it.
+- The preview drew holes into polyhedra that fold over themselves more often
+  than it expected.
+- `rotate_extrude` places its fragments as OpenSCAD does, also for part of a
+  revolution, negative angles and profiles left of the axis.
+- `.scad` files: a module may have the name of a builtin, files read with
+  `use` no longer see the variables of the file using them, `sin`, `cos` and
+  `tan` are exact where OpenSCAD's are, vectors of different lengths can be
+  added, and 2D `multmatrix` and `resize` and an uneven `scale` work.
 - `settings.fn`, `settings.fa` and `settings.fs` had no effect. They now apply
   to every round shape created after they are set.
 - `import()` and `surface()` look for a file next to the script first, as

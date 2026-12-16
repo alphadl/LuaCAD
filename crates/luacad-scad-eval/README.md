@@ -30,6 +30,15 @@ against upstream. **Fix bugs upstream first where you can**, then re-vendor.
   LuaCAD's own `text()` is system-font-only, so both paths resolve fonts the
   same way. Upstream's byte-for-byte glyph match with OpenSCAD does not carry
   over.
+- Fixes that BOSL2 needs, each checked against OpenSCAD 2026.03:
+  - A module defined by the script or a library hides the builtin of that name.
+  - A `use`d file starts from an empty scope, not from the using file's.
+  - `sin`, `cos` and `tan` are exact at multiples of 30 and 45 degrees, and
+    their inverses give whole degrees where OpenSCAD's do.
+  - Vectors of unequal length add up to the shorter one, and a number can be
+    divided by a vector.
+  - `rotate_extrude` without an angle starts at 180 degrees.
+- `eval_variable()` returns the value of a top-level variable.
 
 ## License
 

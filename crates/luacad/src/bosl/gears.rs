@@ -564,7 +564,7 @@ fn extrude_gear(
       center,
       twist: twist as f32,
       slices,
-      scale: 1.0,
+      scale: [1.0, 1.0],
       child: Box::new(outline.clone()),
     }
   };
@@ -853,7 +853,7 @@ fn rack(lua: &Lua, a: &Args) -> LuaResult<LuaValue> {
         center,
         twist: 0.0,
         slices: 1,
-        scale: 1.0,
+        scale: [1.0, 1.0],
         child: Box::new(outline.clone()),
       },
       skew,
@@ -1925,7 +1925,7 @@ const SKEW_PARAMS: &[&str] = &[
 ];
 
 pub fn register(lua: &Lua, bosl: &mlua::Table) -> LuaResult<()> {
-  use crate::bosl::threading::register_one;
+  use crate::bosl::value::register_pure as register_one;
 
   type Function = fn(&Lua, &Args) -> LuaResult<LuaValue>;
   let functions: &[(&'static str, &'static [&'static str], Function)] = &[

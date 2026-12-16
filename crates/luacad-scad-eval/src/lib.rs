@@ -360,6 +360,27 @@ pub fn eval_program_with_params(
     eval_program_impl(prog, resolver, base_dir, overrides, u64::MAX)
 }
 
+/// The scope every file starts from.
+fn constants() -> Scope {
+    let mut scope = Scope::default();
+    scope
+        .vars
+        .insert("PI".into(), Value::Number(std::f64::consts::PI));
+    scope
+}
+
+/// Evaluate a program for the value its top-level variable `name` ends up with.
+pub fn eval_variable(
+    prog: &Program,
+    resolver: &dyn FileResolver,
+    base_dir: &str,
+    name: &str,
+) -> EResult<Value> {
+    let (_, scope) = eval_program_scope(prog, resolver, base_dir, &[], u64::MAX)?;
+    let value = scope.borrow().vars.get(name).cloned();
+    Ok(value.unwrap_or(Value::Undef))
+}
+
 fn eval_program_impl(
     prog: &Program,
     resolver: &dyn FileResolver,
@@ -367,9 +388,17 @@ fn eval_program_impl(
     overrides: &[(String, Value)],
     fuel: u64,
 ) -> EResult<EvalOutput> {
-    let mut base = Scope::default();
-    base.vars
-        .insert("PI".into(), Value::Number(std::f64::consts::PI));
+    eval_program_scope(prog, resolver, base_dir, overrides, fuel).map(|(out, _)| out)
+}
+
+fn eval_program_scope(
+    prog: &Program,
+    resolver: &dyn FileResolver,
+    base_dir: &str,
+    overrides: &[(String, Value)],
+    fuel: u64,
+) -> EResult<(EvalOutput, ScopeRef)> {
+    let base = constants();
 
     // `$` special variables live in the dynamic frame stack.
     let mut globals = FastMap::default();
@@ -436,13 +465,15 @@ fn eval_program_impl(
         vpd: g.get("$vpd").and_then(Value::as_number),
         vpf: g.get("$vpf").and_then(Value::as_number),
     };
-    Ok(EvalOutput {
+    let scope = interp.scopes[0].clone();
+    let out = EvalOutput {
         node,
         echoes: interp.echoes,
         warnings: interp.warnings,
         asserts_run: interp.asserts_run,
         viewport,
-    })
+    };
+    Ok((out, scope))
 }
 
 impl Interp<'_> {
@@ -747,7 +778,11 @@ impl Interp<'_> {
             .map_err(|e| EvalError::new(format!("in use '{path}': {}", e.message)))?;
 
         let file_scope: ScopeRef = Rc::new(RefCell::new(Scope::default()));
-        let base = self.scopes[0].clone();
+        // A used file knows the builtins but nothing of the file using it.
+        // BOSL2 depends on that: the `cube()` that its builtins.scad calls has
+        // to stay the builtin after shapes3d.scad defined another one.
+        // `$` variables still reach it, through `specials`.
+        let base: ScopeRef = Rc::new(RefCell::new(constants()));
         let saved = std::mem::replace(&mut self.scopes, vec![base, file_scope.clone()]);
         let prev_dir = std::mem::replace(&mut self.cur_dir, lf.dir.clone());
         self.specials.push(FastMap::default());
@@ -981,6 +1016,11 @@ impl Interp<'_> {
         args: &[Arg],
         children: &[Spanned<Stmt>],
     ) -> EResult<Node> {
+        // A module the script or a library defines hides the builtin of that
+        // name: BOSL2 gives `cube()` and its siblings an `anchor`.
+        if let Some(def) = self.lookup_module(name) {
+            return self.instantiate_module(name, &def, args, children);
+        }
         match name {
             "cube" => self.b_cube(args),
             "sphere" => self.b_sphere(args),
@@ -1024,12 +1064,8 @@ impl Interp<'_> {
             "assert" => self.b_assert(args, children),
             "children" => self.b_children(args),
             _ => {
-                if let Some(def) = self.lookup_module(name) {
-                    self.instantiate_module(name, &def, args, children)
-                } else {
-                    self.warn(format!("Ignoring unknown module '{name}'"));
-                    Ok(Node::Empty)
-                }
+                self.warn(format!("Ignoring unknown module '{name}'"));
+                Ok(Node::Empty)
             }
         }
     }
@@ -1555,7 +1591,10 @@ impl Interp<'_> {
     fn b_rotate_extrude(&mut self, args: &[Arg], children: &[Spanned<Stmt>]) -> EResult<Node> {
         let m = self.bind_named(&["angle"], args)?;
         let angle = m.get("angle").and_then(Value::as_number).unwrap_or(360.0);
-        let start = m.get("start").and_then(Value::as_number).unwrap_or(0.0);
+        // Without an angle OpenSCAD starts the revolution at 180 degrees, which
+        // shows when the number of fragments is odd.
+        let dflt = if m.contains_key("angle") { 0.0 } else { 180.0 };
+        let start = m.get("start").and_then(Value::as_number).unwrap_or(dflt);
         let child = Box::new(Node::group(self.eval_children(children)?));
         let node = Node::RotateExtrude {
             angle,
@@ -2797,11 +2836,18 @@ fn builtin_fn(name: &str, args: &[Value], warnings: &mut Vec<String>) -> Value {
         "sin" => one(sin_deg),
         "cos" => one(cos_deg),
         "tan" => one(tan_deg),
-        "asin" => one(|x| x.asin().to_degrees()),
-        "acos" => one(|x| x.acos().to_degrees()),
-        "atan" => one(|x| x.atan().to_degrees()),
+        "asin" => one(|x| whole_degree(x.asin().to_degrees(), x, sin_deg)),
+        "acos" => one(|x| whole_degree(x.acos().to_degrees(), x, cos_deg)),
+        "atan" => one(|x| whole_degree(x.atan().to_degrees(), x, tan_deg)),
         "atan2" => match (num(0), num(1)) {
-            (Some(y), Some(x)) => Value::Number(y.atan2(x).to_degrees()),
+            (Some(y), Some(x)) => {
+                let angle = y.atan2(x).to_degrees();
+                let whole = angle.round();
+                // A few units in the last place: OpenSCAD gives back whole
+                // degrees for `atan2(sin(a), cos(a))`.
+                let near = (angle - whole).abs() < 6e-14;
+                Value::Number(if near { whole } else { angle })
+            }
             _ => Value::Undef,
         },
         "pow" => match (num(0), num(1)) {
@@ -2947,20 +2993,54 @@ fn norm_deg(x: f64) -> f64 {
         a
     }
 }
+/// Sine and cosine that are exact wherever OpenSCAD's are: at multiples of 30
+/// and 45 degrees, and equal in size at mirrored angles (`cos(30) == sin(60)`,
+/// `cos(a) == -cos(a + 180)`). BOSL2 counts grid columns with
+/// `floor(50 / (10 * cos(60)))`, where an error of 1e-16 loses one.
 fn sin_deg(x: f64) -> f64 {
-    match norm_deg(x) {
-        0.0 | 180.0 => 0.0,
-        90.0 => 1.0,
-        270.0 => -1.0,
-        a => a.to_radians().sin(),
+    let a = norm_deg(x);
+    if !a.is_finite() {
+        return f64::NAN;
     }
+    let (a, sign) = if a >= 180.0 {
+        (a - 180.0, -1.0)
+    } else {
+        (a, 1.0)
+    };
+    let a = if a > 90.0 { 180.0 - a } else { a };
+    let v = if a == 0.0 {
+        return 0.0;
+    } else if a == 30.0 {
+        0.5
+    } else if a == 45.0 {
+        std::f64::consts::FRAC_1_SQRT_2
+    } else if a == 60.0 {
+        0.75f64.sqrt()
+    } else if a < 45.0 {
+        a.to_radians().sin()
+    } else {
+        (90.0 - a).to_radians().cos()
+    };
+    sign * v
 }
 fn cos_deg(x: f64) -> f64 {
-    match norm_deg(x) {
-        0.0 => 1.0,
-        90.0 | 270.0 => 0.0,
-        180.0 => -1.0,
-        a => a.to_radians().cos(),
+    let a = norm_deg(x);
+    // Fold into 0..=180, where the cosine is the sine of what is left to 90.
+    let a = if a > 180.0 { 360.0 - a } else { a };
+    if a <= 90.0 {
+        sin_deg(90.0 - a)
+    } else {
+        -sin_deg(a - 90.0)
+    }
+}
+/// The whole degree an inverse function's result is within rounding of, if
+/// the function gives back exactly `value` for it.
+fn whole_degree(angle: f64, value: f64, f: fn(f64) -> f64) -> f64 {
+    let whole = angle.round();
+    if (angle - whole).abs() < 1e-9 && f(whole) == value {
+        whole
+    } else {
+        angle
     }
 }
 fn tan_deg(x: f64) -> f64 {
@@ -2971,6 +3051,10 @@ fn tan_deg(x: f64) -> f64 {
         0.0 | 180.0 => 0.0,
         45.0 | 225.0 => 1.0,
         135.0 | 315.0 => -1.0,
+        30.0 | 210.0 => (1.0f64 / 3.0).sqrt(),
+        150.0 | 330.0 => -(1.0f64 / 3.0).sqrt(),
+        60.0 | 240.0 => 3.0f64.sqrt(),
+        120.0 | 300.0 => -(3.0f64.sqrt()),
         90.0 => f64::INFINITY,
         270.0 => f64::NEG_INFINITY,
         a => a.to_radians().tan(),
@@ -4176,6 +4260,66 @@ mod tests {
         let prog = openrscad_syntax::parse("include <lib/a.scad>\necho(val());").unwrap();
         let out = eval_program_with(&prog, &R, ".").unwrap();
         assert_eq!(out.echoes, vec!["ECHO: 7"]);
+    }
+
+    #[test]
+    fn vectors_of_unequal_length_add_up_to_the_shorter_one() {
+        // As OpenSCAD 2026.03 echoes it; BOSL2's qr_factor() relies on it.
+        assert_eq!(
+            echoes("echo([1,2,3]-[1,1], [1]-[1,1], []+[1], [[1,2],[3]]+[[1]], 2/[1,2]);"),
+            vec!["ECHO: [0, 1], [0], [], [[2]], [2, 1]"]
+        );
+    }
+
+    #[test]
+    fn trigonometry_is_exact_where_openscad_s_is() {
+        // Every one of these is true, or an empty list, in OpenSCAD 2026.03.
+        let checks = [
+            "cos(60) == 0.5 && sin(-30) == -0.5 && cos(45) == sqrt(0.5)",
+            "tan(60) == sqrt(3) && tan(30) == sqrt(1/3)",
+            "[] == [for (a = [-720:15:720]) if (cos(a) != -cos(a + 180)) a]",
+            "[] == [for (a = [1:89]) if (sin(a) != cos(90 - a)) a]",
+            "[] == [for (a = [1:89]) if (asin(sin(a)) != a) a]",
+            "[] == [for (a = [1:89]) if (acos(cos(a)) != a) a]",
+            "[] == [for (a = [1:89]) if (atan(tan(a)) != a) a]",
+            "[] == [for (a = [1:179]) if (atan2(sin(a), cos(a)) != a) a]",
+        ];
+        for check in checks {
+            assert_eq!(
+                echoes(&format!("echo({check});")),
+                vec!["ECHO: true"],
+                "{check}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_module_hides_a_builtin_but_not_from_a_used_file() {
+        // How BOSL2 gives `cube()` an anchor: shapes3d.scad defines its own,
+        // which calls `_cube()` from builtins.scad, which calls the builtin.
+        struct R;
+        impl FileResolver for R {
+            fn load(&self, path: &str, _: &str) -> Option<LoadedFile> {
+                (path == "builtins.scad").then(|| LoadedFile {
+                    key: path.into(),
+                    source: "module _cube(size) cube(size);
+                             function f() = is_undef(secret) ? PI : 0;"
+                        .into(),
+                    dir: String::new(),
+                })
+            }
+        }
+        let prog = openrscad_syntax::parse(
+            "use <builtins.scad>
+             secret = 1;
+             module cube(size) { echo(str(\"mine \", size)); _cube(size); }
+             cube(3);
+             echo(f() == PI);",
+        )
+        .unwrap();
+        let out = eval_program_with(&prog, &R, ".").unwrap();
+        assert_eq!(out.echoes, vec!["ECHO: \"mine 3\"", "ECHO: true"]);
+        assert!(format!("{:?}", out.node).contains("Cube"));
     }
 
     #[test]

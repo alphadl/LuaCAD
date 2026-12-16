@@ -53,6 +53,43 @@ pub fn load_scad_file(path: &Path) -> Result<ScadProgram, String> {
 
 /// Evaluate OpenSCAD source, resolving `include`/`use` against `base_dir`.
 pub fn load_scad(source: &str, base_dir: &Path) -> Result<ScadProgram, String> {
+  // The evaluator joins a library's own paths onto the directory it was found
+  // in, and the resolver joins that onto the base again. Only an absolute base
+  // survives being joined twice.
+  let base_dir =
+    std::path::absolute(base_dir).unwrap_or_else(|_| base_dir.to_path_buf());
+  let resolver = DiskResolver::new(&base_dir);
+  let out = evaluate(source, &base_dir, &resolver, None)?;
+  Ok(ScadProgram {
+    geometries: vec![CsgGeometry {
+      name: None,
+      mesh: None,
+      color: None,
+      material: None,
+      scad: Some(out.node),
+    }],
+    echoes: out.echoes,
+    warnings: out.warnings,
+  })
+}
+
+/// An evaluated program, lowered to LuaCAD's tree.
+pub(crate) struct Evaluated {
+  pub node: ScadNode,
+  pub echoes: Vec<String>,
+  pub warnings: Vec<String>,
+}
+
+/// Evaluate OpenSCAD source with the files `resolver` finds.
+///
+/// `child` is what `import("luacad-child")` gives, so that a module can be
+/// wrapped around geometry that does not come from OpenSCAD.
+pub(crate) fn evaluate(
+  source: &str,
+  base_dir: &Path,
+  resolver: &dyn openrscad_eval::FileResolver,
+  child: Option<&ScadNode>,
+) -> Result<Evaluated, String> {
   let program = openrscad_syntax::parse(source).map_err(|e| {
     let (line, col) = line_col(source, e.span.start);
     format!("line {line}, column {col}: {}", e.message)
@@ -61,10 +98,9 @@ pub fn load_scad(source: &str, base_dir: &Path) -> Result<ScadProgram, String> {
   // text() needs a face, and the vendored evaluator bundles no fonts.
   openrscad_eval::register_system_fonts();
 
-  let resolver = DiskResolver::new(base_dir);
   let out = openrscad_eval::eval_program_with(
     &program,
-    &resolver,
+    resolver,
     &base_dir.to_string_lossy(),
   )
   .map_err(|e| match &e.span {
@@ -75,30 +111,17 @@ pub fn load_scad(source: &str, base_dir: &Path) -> Result<ScadProgram, String> {
     None => e.message.clone(),
   })?;
 
-  let mut cx = Convert::default();
+  let mut cx = Convert {
+    child,
+    ..Default::default()
+  };
   let node = cx.node(&out.node);
 
   let mut warnings: Vec<String> =
     out.warnings.into_iter().map(|w| w.message).collect();
   warnings.append(&mut cx.warnings);
-
-  Ok(ScadProgram {
-    geometries: vec![CsgGeometry {
-      name: None,
-      mesh: {
-        #[cfg(feature = "csgrs")]
-        {
-          None
-        }
-        #[cfg(not(feature = "csgrs"))]
-        {
-          None
-        }
-      },
-      color: None,
-      material: None,
-      scad: Some(node),
-    }],
+  Ok(Evaluated {
+    node,
     echoes: out.echoes,
     warnings,
   })
@@ -189,11 +212,12 @@ fn fragments(r: f64, f: FragmentSpec) -> u32 {
 /// Lowers `openrscad_ir::Node` to [`ScadNode`], collecting what it cannot carry
 /// across exactly.
 #[derive(Default)]
-struct Convert {
+struct Convert<'a> {
   warnings: Vec<String>,
+  child: Option<&'a ScadNode>,
 }
 
-impl Convert {
+impl Convert<'_> {
   /// Warn once per distinct message — a construct inside a loop would
   /// otherwise report on every iteration.
   fn warn(&mut self, message: String) {
@@ -279,24 +303,14 @@ impl Convert {
         scale,
         slices,
         child,
-      } => {
-        // LuaCAD's scale is one factor for both axes.
-        if (scale[0] - scale[1]).abs() > 1e-9 {
-          self.warn(format!(
-            "linear_extrude(scale = [{}, {}]): LuaCAD scales both axes \
-             together, so the x factor is used for both",
-            scale[0], scale[1]
-          ));
-        }
-        ScadNode::LinearExtrude {
-          height: *height as f32,
-          center: *center,
-          twist: *twist as f32,
-          slices: *slices,
-          scale: scale[0] as f32,
-          child: self.child(child),
-        }
-      }
+      } => ScadNode::LinearExtrude {
+        height: *height as f32,
+        center: *center,
+        twist: *twist as f32,
+        slices: *slices,
+        scale: scale.map(|s| s as f32),
+        child: self.child(child),
+      },
       Node::RotateExtrude {
         angle,
         frags,
@@ -367,10 +381,19 @@ impl Convert {
             matrix[row * 4 + col] = *v as f32;
           }
         }
-        ScadNode::Multmatrix {
-          matrix,
-          child: self.child(child),
+        let child = self.child(child);
+        // A full revolution starts at 180 degrees, which the evaluator says
+        // with a matrix. An even number of facets looks the same either way,
+        // so leave the matrix out of the tree.
+        if matches!(
+          *child,
+          ScadNode::RotateExtrude { angle: 360.0, segments, .. }
+            if segments % 2 == 0
+        ) && is_half_turn(&matrix)
+        {
+          return *child;
         }
+        ScadNode::Multmatrix { matrix, child }
       }
       Node::Resize { new, auto, child } => {
         if auto.iter().any(|a| *a) {
@@ -443,6 +466,11 @@ impl Convert {
   /// against `OPENSCADPATH` the way `include <>` does.
   fn import(&mut self, data: &[u8], format: &str, center: bool) -> ScadNode {
     let empty = ScadNode::Union(Vec::new());
+    if format == crate::bosl::upstream::CHILD
+      && let Some(child) = self.child
+    {
+      return child.clone();
+    }
     if format == "svg" {
       return self.import_svg(data, center);
     }
@@ -553,6 +581,17 @@ fn recenter(contours: &mut [Vec<[f32; 2]>]) {
     p[0] -= offset[0];
     p[1] -= offset[1];
   }
+}
+
+/// Whether a matrix only turns its child by 180 degrees around the z axis.
+fn is_half_turn(matrix: &[f32; 16]) -> bool {
+  let turn = [
+    -1.0, 0.0, 0.0, 0.0, //
+    0.0, -1.0, 0.0, 0.0, //
+    0.0, 0.0, 1.0, 0.0, //
+    0.0, 0.0, 0.0, 1.0,
+  ];
+  matrix.iter().zip(turn).all(|(a, b)| (a - b).abs() < 1e-6)
 }
 
 /// How far a `rotate_extrude` profile reaches from the axis of revolution.
@@ -740,24 +779,83 @@ mod tests {
     // The profile sits 10 to 12 from the axis, so $fa/$fs resolve against 12,
     // not against the profile's own 2 mm width.
     let ScadNode::RotateExtrude { segments, .. } =
-      node("rotate_extrude() translate([10, 0]) square(2);")
+      node("rotate_extrude($fa = 10) translate([10, 0]) square(2);")
     else {
       panic!("expected a rotate_extrude");
     };
-    assert_eq!(segments, fragments(12.0, spec(0.0, 12.0, 2.0)));
+    assert_eq!(segments, fragments(12.0, spec(0.0, 10.0, 2.0)));
   }
 
   #[test]
-  fn linear_extrude_with_uneven_scale_warns() {
-    let out = load("linear_extrude(10, scale = [2, 3]) square(1);");
+  fn linear_extrude_scales_each_axis_by_its_own_factor() {
+    let (_, (min, max)) = mesh("linear_extrude(10, scale = [2, 3]) square(1);");
+    assert_eq!((min, max), ([0.0; 3], [2.0, 3.0, 10.0]));
+  }
+
+  #[test]
+  fn a_revolution_without_an_angle_starts_at_180_degrees() {
+    // Measured in OpenSCAD: five fragments put a corner at -x, not at +x.
+    let (_, (min, max)) =
+      mesh("rotate_extrude($fn = 5) translate([5, 0]) square(1);");
     assert!(
-      out.warnings.iter().any(|w| w.contains("scales both axes")),
-      "{:?}",
-      out.warnings
+      (min[0] + 6.0).abs() < 1e-4 && max[0] < 4.9,
+      "{min:?} {max:?}"
     );
-    // An even scale is carried exactly, so it must not warn.
-    let out = load("linear_extrude(10, scale = 2) square(1);");
-    assert!(out.warnings.is_empty(), "{:?}", out.warnings);
+    let (_, (min, max)) =
+      mesh("rotate_extrude(angle = 360, $fn = 5) translate([5, 0]) square(1);");
+    assert!(
+      (max[0] - 6.0).abs() < 1e-4 && min[0] > -4.9,
+      "{min:?} {max:?}"
+    );
+  }
+
+  #[test]
+  fn a_profile_left_of_the_axis_is_revolved_too() {
+    let (_, (min, max)) =
+      mesh("rotate_extrude($fn = 8) translate([-6, 0]) square(1);");
+    assert!((min[0] + 6.0).abs() < 1e-4 && (max[0] - 6.0).abs() < 1e-4);
+    // A quarter turn of it lies opposite the one of a profile on the right.
+    let (_, (min, max)) =
+      mesh("rotate_extrude(angle = 90, $fn = 8) translate([-6, 0]) square(1);");
+    assert!(
+      (min[0] + 6.0).abs() < 1e-4 && max[0] < 1e-4,
+      "{min:?} {max:?}"
+    );
+  }
+
+  #[test]
+  fn a_partial_revolution_gets_its_share_of_the_fragments() {
+    // Two steps of 50 degrees, as in OpenSCAD: 4 sides a step, 2 caps.
+    let (triangles, _) =
+      mesh("rotate_extrude(angle = 100, $fn = 7) translate([5, 0]) square(1);");
+    assert_eq!(triangles, 2 * 4 * 2 + 2 * 2);
+  }
+
+  #[test]
+  fn points_listed_twice_still_make_a_solid() {
+    // Every face brings its own corners, the way generated meshes often do.
+    let (triangles, (min, max)) = mesh(
+      "polyhedron(
+        points = [[0,0,0],[1,0,0],[0,1,0], [0,0,0],[0,0,1],[1,0,0],
+                  [0,0,0],[0,1,0],[0,0,1], [1,0,0],[0,0,1],[0,1,0]],
+        faces = [[0,1,2],[3,4,5],[6,7,8],[9,10,11]]);",
+    );
+    assert_eq!((triangles, min, max), (4, [0.0; 3], [1.0; 3]));
+  }
+
+  #[test]
+  fn a_matrix_places_a_2d_shape() {
+    let (_, (min, max)) = mesh(
+      "linear_extrude(1) multmatrix([[0,-1,0,5],[1,0,0,0],[0,0,1,0]])
+         square([2, 3]);",
+    );
+    assert_eq!((min, max), ([2.0, 0.0, 0.0], [5.0, 2.0, 1.0]));
+  }
+
+  #[test]
+  fn a_module_hides_the_builtin_of_its_name() {
+    let (_, (_, max)) = mesh("module cube(size) sphere(1); cube(10);");
+    assert!(max[0] <= 1.0);
   }
 
   #[test]

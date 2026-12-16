@@ -66,6 +66,14 @@ bytemuck = { version = "1", features = ["derive"] }
 [profile.dev.package.luacad-prime-core]
 opt-level = 2
 
+# Every `bosl.screw()` and the like evaluates BOSL2's own source.
+[profile.dev.package.luacad-scad-syntax]
+opt-level = 2
+[profile.dev.package.luacad-scad-ir]
+opt-level = 2
+[profile.dev.package.luacad-scad-eval]
+opt-level = 2
+
 # The playground's viewer module is downloaded before anything can be drawn,
 # so it is built for size rather than for the last few percent of speed: the
 # work in it is on the GPU either way. `make wasm-viewer` selects this.

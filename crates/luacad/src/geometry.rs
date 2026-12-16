@@ -37,6 +37,14 @@ fn table_get_f32(t: &mlua::Table, key: &str) -> Option<f32> {
     .and_then(|v| lua_val_to_f32(&v))
 }
 
+/// The top scale of `linear_extrude`: one factor, or one for x and one for y.
+fn table_get_scale(t: &mlua::Table) -> [f32; 2] {
+  match t.get::<mlua::Value>("scale") {
+    Ok(mlua::Value::Table(v)) => [1, 2].map(|i| v.get::<f32>(i).unwrap_or(1.0)),
+    _ => [table_get_f32(t, "scale").unwrap_or(1.0); 2],
+  }
+}
+
 fn table_get_bool(t: &mlua::Table, key: &str) -> bool {
   t.get::<bool>(key).unwrap_or(false)
 }
@@ -1454,7 +1462,7 @@ impl UserData for CsgSketch {
           let center = table_get_bool(t, "center");
           let twist = table_get_f32(t, "twist").unwrap_or(0.0);
           let slices = table_get_u32(t, "slices").unwrap_or(0);
-          let scale = table_get_f32(t, "scale").unwrap_or(1.0);
+          let scale = table_get_scale(t);
           (h, center, twist, slices, scale)
         } else {
           let h = args.front().and_then(lua_val_to_f32).unwrap_or(1.0);
@@ -1462,10 +1470,10 @@ impl UserData for CsgSketch {
             let center = table_get_bool(t, "center");
             let twist = table_get_f32(t, "twist").unwrap_or(0.0);
             let slices = table_get_u32(t, "slices").unwrap_or(0);
-            let scale = table_get_f32(t, "scale").unwrap_or(1.0);
+            let scale = table_get_scale(t);
             (h, center, twist, slices, scale)
           } else {
-            (h, false, 0.0, 0, 1.0)
+            (h, false, 0.0, 0, [1.0, 1.0])
           }
         };
       let scad = this.scad.as_ref().map(|s| ScadNode::LinearExtrude {

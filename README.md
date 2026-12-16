@@ -297,8 +297,10 @@ bosl.regular_prism { 5, r = 10, h = 25 }
 bosl.spur_gear { circ_pitch = 5, teeth = 20, thickness = 5 }
 ```
 
-All 712 of its geometry functions are reimplemented in LuaCAD, so they
+All 712 of its geometry functions are part of LuaCAD, so they
 render, preview and export to a mesh without OpenSCAD or BOSL2 installed.
+Most are reimplemented. Screws, threads, hinges and other parts that have to
+fit something else run BOSL2's own source, which the binary contains.
 Exporting to `.scad` still writes the BOSL2 call itself, which keeps the
 exported file as short as the script that produced it.
 

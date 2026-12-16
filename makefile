@@ -32,6 +32,16 @@ lua-types:
 	cargo run --package luacad --example gen_lua_types -- "$(BOSL2)"
 
 
+# Update the copy of BOSL2 that `bosl.screw()` and the other parts listed in
+# `crates/luacad/src/bosl/upstream.rs` are evaluated from.
+.PHONY: vendor-bosl2
+vendor-bosl2:
+	@test -f "$(BOSL2)/std.scad" \
+		|| (echo "No BOSL2 checkout at $(BOSL2): pass BOSL2=<dir>" && exit 1)
+	cargo run --package luacad --example vendor_bosl2 -- "$(BOSL2)"
+	cargo fmt --package luacad
+
+
 .PHONY: test-units
 test-units:
 	cargo test --lib --bins -- --show-output

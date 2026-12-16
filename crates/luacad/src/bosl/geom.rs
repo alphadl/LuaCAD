@@ -1337,7 +1337,7 @@ fn is_polygon_convex(_lua: &Lua, a: &Args) -> LuaResult<LuaValue> {
 }
 
 /// Split a simple polygon into triangles, by clipping ears.
-fn triangulate(poly: &[[f64; 2]]) -> Option<Vec<[usize; 3]>> {
+pub fn triangulate(poly: &[[f64; 2]]) -> Option<Vec<[usize; 3]>> {
   let n = poly.len();
   if n < 3 {
     return Some(vec![]);

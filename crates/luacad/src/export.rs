@@ -1312,6 +1312,259 @@ fn manifold_from_triangles(verts: &mut [f32], tris: &mut [u32]) -> Manifold {
   }
 }
 
+/// Revolve a profile around the z axis the way OpenSCAD's `rotate_extrude()`
+/// does: `segments` counts the facets of a full turn, a negative angle turns
+/// clockwise, and a profile left of the axis is as good as one right of it.
+fn revolve(cs: &CrossSection, angle: f64, segments: u32) -> Manifold {
+  use manifold_sys::{
+    manifold_cross_section_scale, manifold_revolve, manifold_rotate,
+  };
+
+  let right = cs.outlines().iter().flatten().any(|p| p[0] > 0.0);
+  // Where the sweep starts, in degrees.
+  let mut start = if angle < 0.0 && angle > -360.0 {
+    angle
+  } else {
+    0.0
+  };
+  let angle = angle.abs().min(360.0);
+  let mirrored;
+  let cs = if right {
+    cs
+  } else {
+    start += 180.0;
+    mirrored = CrossSection(unsafe {
+      manifold_cross_section_scale(CrossSection::alloc(), cs.ptr(), -1.0, 1.0)
+    });
+    &mirrored
+  };
+  let full = angle == 360.0;
+  // Manifold spreads the count it is given over the sweep, however short.
+  let steps = if full {
+    segments.max(3)
+  } else {
+    ((segments as f64 * angle / 360.0 - 1e-6).ceil() as u32).max(1)
+  };
+
+  let solid = if steps > 2 {
+    let polygons = cs.to_polygons();
+    Manifold(unsafe {
+      manifold_revolve(Manifold::alloc(), polygons.ptr(), steps as i32, angle)
+    })
+  } else {
+    // Manifold takes a count below three to mean "you choose".
+    wedge(cs, angle, steps)
+  };
+  if start == 0.0 {
+    return solid;
+  }
+  Manifold(unsafe {
+    manifold_rotate(Manifold::alloc(), solid.ptr(), 0.0, 0.0, start)
+  })
+}
+
+/// Sweep a profile right of the z axis through `angle` degrees in `steps`
+/// straight steps.
+fn wedge(cs: &CrossSection, angle: f64, steps: u32) -> Manifold {
+  let at = |p: [f64; 2], step: u32| {
+    let (sin, cos) =
+      (angle * step as f64 / steps as f64).to_radians().sin_cos();
+    let x = p[0].max(0.0);
+    [(x * cos) as f32, (x * sin) as f32, p[1] as f32]
+  };
+  let mut points: Vec<[f32; 3]> = Vec::new();
+  // Faces are listed clockwise seen from outside, as `polyhedron()` has them.
+  let mut faces: Vec<Vec<usize>> = Vec::new();
+  let mut face = |corners: Vec<[f32; 3]>| {
+    let first = points.len();
+    points.extend(corners);
+    faces.push((first..points.len()).collect());
+  };
+  for outline in cs.outlines() {
+    for (i, &p) in outline.iter().enumerate() {
+      let q = outline[(i + 1) % outline.len()];
+      for s in 0..steps {
+        face(vec![at(p, s), at(q, s + 1), at(p, s + 1)]);
+        face(vec![at(p, s), at(q, s), at(q, s + 1)]);
+      }
+    }
+  }
+  let cap = cs.triangulate();
+  for triangle in &cap.triangles {
+    let [a, b, c] = triangle.map(|i| {
+      let p = cap.vertices[i as usize];
+      [p[0] as f64, p[1] as f64]
+    });
+    face(vec![at(a, 0), at(c, 0), at(b, 0)]);
+    face(vec![at(a, steps), at(b, steps), at(c, steps)]);
+  }
+  polyhedron_manifold(&points, &faces)
+}
+
+/// Build a solid from a `polyhedron()`'s points and faces.
+fn polyhedron_manifold(points: &[[f32; 3]], faces: &[Vec<usize>]) -> Manifold {
+  let mut tris: Vec<u32> = Vec::new();
+  for face in faces {
+    tris.extend(face_triangles(points, face).flatten().map(|i| i as u32));
+  }
+  let mut verts: Vec<f32> = points.iter().flatten().copied().collect();
+
+  let solid = manifold_from_triangles(&mut verts, &mut tris);
+  if !solid.is_empty() || tris.is_empty() {
+    return solid;
+  }
+
+  // Points may be listed more than once, which leaves the faces that meet
+  // there unconnected. OpenSCAD goes by position, not by index, so weld equal
+  // points and drop the triangles that collapse. Two ways of computing one
+  // point can differ in the last bits, hence the tolerance.
+  let reach = verts.iter().fold(0.0f32, |a, v| a.max(v.abs()));
+  let (remap, mut welded) = weld(points, (reach * 5e-7).max(2e-6));
+  let mut tris: Vec<u32> = tris
+    .chunks_exact(3)
+    .map(|t| [0, 1, 2].map(|k| remap[t[k] as usize]))
+    .filter(|[a, b, c]| a != b && b != c && a != c)
+    .flatten()
+    .collect();
+  manifold_from_triangles(&mut welded, &mut tris)
+}
+
+/// Merge points closer than `tolerance`: the new index of every point, and the
+/// coordinates of those that are left.
+fn weld(points: &[[f32; 3]], tolerance: f32) -> (Vec<u32>, Vec<f32>) {
+  let cell = |p: &[f32; 3]| p.map(|v| (v / tolerance).floor() as i64);
+  let mut cells: std::collections::HashMap<[i64; 3], Vec<u32>> =
+    std::collections::HashMap::new();
+  let mut welded: Vec<f32> = Vec::new();
+  let remap = points
+    .iter()
+    .map(|p| {
+      let [x, y, z] = cell(p);
+      // A match can lie just across a cell border.
+      for i in 0..27 {
+        let near = [x + i % 3 - 1, y + i / 3 % 3 - 1, z + i / 9 - 1];
+        for &index in cells.get(&near).into_iter().flatten() {
+          let q = &welded[index as usize * 3..][..3];
+          if (0..3).all(|k| (p[k] - q[k]).abs() <= tolerance) {
+            return index;
+          }
+        }
+      }
+      let index = (welded.len() / 3) as u32;
+      welded.extend(p);
+      cells.entry([x, y, z]).or_default().push(index);
+      index
+    })
+    .collect();
+  (remap, welded)
+}
+
+/// The triangles of one `polyhedron()` face, counter-clockwise seen from
+/// outside the solid, as indices into `points`.
+///
+/// OpenSCAD lists a face's vertices clockwise. It is fanned from its first
+/// vertex, exactly as OpenSCAD does, and each triangle is reversed as it is
+/// emitted. Reversing the *vertex list* first would also flip the fan onto the
+/// other diagonal -- invisible on a planar face, but a non-planar quad split
+/// the other way encloses a different volume.
+pub fn face_triangles<'a>(
+  points: &'a [[f32; 3]],
+  face: &'a [usize],
+) -> impl Iterator<Item = [usize; 3]> + 'a {
+  let valid = face.iter().all(|&i| i < points.len());
+  let corners = if valid {
+    triangulate_concave_face(points, face).unwrap_or_else(|| {
+      (1..face.len().saturating_sub(1))
+        .map(|i| [0, i, i + 1])
+        .collect()
+    })
+  } else {
+    Vec::new()
+  };
+  corners
+    .into_iter()
+    .map(|[a, b, c]| [face[a], face[c], face[b]])
+}
+
+/// OpenSCAD's sphere, as the points and faces of a `polyhedron()`: stacked
+/// rings of `segments` points that stop half a step short of the poles, where
+/// flat caps close it.
+pub fn sphere_rings(r: f32, segments: u32) -> (Vec<[f32; 3]>, Vec<Vec<usize>>) {
+  let n = segments.max(3) as usize;
+  let rings = n.div_ceil(2);
+  let mut points = Vec::with_capacity(n * rings);
+  for ring in 0..rings {
+    let phi = std::f64::consts::PI * (ring as f64 + 0.5) / rings as f64;
+    for i in 0..n {
+      let theta = std::f64::consts::TAU * i as f64 / n as f64;
+      let r = r as f64;
+      points.push(
+        [
+          r * phi.sin() * theta.cos(),
+          r * phi.sin() * theta.sin(),
+          r * phi.cos(),
+        ]
+        .map(|v| v as f32),
+      );
+    }
+  }
+  let mut faces = vec![
+    (0..n).rev().collect::<Vec<_>>(),
+    (0..n).map(|i| (rings - 1) * n + i).collect(),
+  ];
+  for ring in 0..rings - 1 {
+    let (top, bottom) = (ring * n, (ring + 1) * n);
+    for i in 0..n {
+      let j = (i + 1) % n;
+      faces.push(vec![top + i, top + j, bottom + j, bottom + i]);
+    }
+  }
+  (points, faces)
+}
+
+/// Split a flat face with inward corners into triangles of positions in
+/// `face`, or `None` for any face a fan covers correctly.
+fn triangulate_concave_face(
+  points: &[[f32; 3]],
+  face: &[usize],
+) -> Option<Vec<[usize; 3]>> {
+  if face.len() < 4 {
+    return None;
+  }
+  let at = |i: usize| points[face[i % face.len()]].map(|v| v as f64);
+  // Newell's method: twice the area, as a vector along the face's normal.
+  let mut normal = [0.0f64; 3];
+  for i in 0..face.len() {
+    let (p, q) = (at(i), at(i + 1));
+    for (k, sum) in normal.iter_mut().enumerate() {
+      let (u, v) = ((k + 1) % 3, (k + 2) % 3);
+      *sum += (p[u] - q[u]) * (p[v] + q[v]);
+    }
+  }
+  // Drop the axis the face points along most, keeping the orientation.
+  let axis = (0..3)
+    .max_by(|&a, &b| normal[a].abs().total_cmp(&normal[b].abs()))
+    .unwrap_or(2);
+  let (u, v) = if normal[axis] >= 0.0 {
+    ((axis + 1) % 3, (axis + 2) % 3)
+  } else {
+    ((axis + 2) % 3, (axis + 1) % 3)
+  };
+  let flat: Vec<[f64; 2]> =
+    (0..face.len()).map(|i| [at(i)[u], at(i)[v]]).collect();
+
+  let size = normal[axis].abs().max(1e-12);
+  let n = flat.len();
+  let concave = (0..n).any(|i| {
+    let (a, b, c) = (flat[i], flat[(i + 1) % n], flat[(i + 2) % n]);
+    (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) < -1e-6 * size
+  });
+  if !concave {
+    return None;
+  }
+  crate::bosl::geom::triangulate(&flat)
+}
+
 /// Recursively evaluate a ScadNode tree into a Manifold object.
 /// All boolean operations, transforms, and primitives are performed
 /// directly by the Manifold library — no csgrs involved.
@@ -1339,9 +1592,13 @@ pub fn materialize_scad_manifold(
       })
     }
 
-    ScadNode::Sphere { r, segments } => Manifold::from_sizes([*r], || unsafe {
-      manifold_sphere(Manifold::alloc(), *r as f64, *segments as i32)
-    }),
+    ScadNode::Sphere { r, .. } if !(r.is_finite() && *r > 0.0) => {
+      Manifold::empty()
+    }
+    ScadNode::Sphere { r, segments } => {
+      let (points, faces) = sphere_rings(*r, *segments);
+      polyhedron_manifold(&points, &faces)
+    }
 
     // A cone is a cylinder with one radius at zero, so only the larger of the
     // two has to be positive.
@@ -1363,37 +1620,7 @@ pub fn materialize_scad_manifold(
     }),
 
     ScadNode::Polyhedron { points, faces } => {
-      // Fan-triangulate faces and build flat arrays
-      let mut flat_verts: Vec<f32> = Vec::new();
-      let mut flat_tris: Vec<u32> = Vec::new();
-
-      for p in points {
-        flat_verts.push(p[0]);
-        flat_verts.push(p[1]);
-        flat_verts.push(p[2]);
-      }
-
-      for face in faces {
-        if face.len() < 3 {
-          continue;
-        }
-        // OpenSCAD orders a face's vertices clockwise seen from outside the
-        // solid; Manifold wants counter-clockwise (normal pointing out).
-        //
-        // Fan from the face's first vertex, exactly as OpenSCAD does, and
-        // reverse each triangle as it is emitted. Reversing the *vertex
-        // list* first would also flip the fan onto the other diagonal --
-        // invisible on a planar face, but a non-planar quad split the other
-        // way encloses a different volume, so the solid would come out a
-        // slightly wrong shape.
-        for i in 1..face.len() - 1 {
-          flat_tris.push(face[0] as u32);
-          flat_tris.push(face[i + 1] as u32);
-          flat_tris.push(face[i] as u32);
-        }
-      }
-
-      manifold_from_triangles(&mut flat_verts, &mut flat_tris)
+      polyhedron_manifold(points, faces)
     }
 
     // Mesh files are read straight into a Manifold. A file that cannot be
@@ -1659,8 +1886,8 @@ pub fn materialize_scad_manifold(
           divisions,
           // OpenSCAD twists the top clockwise, Manifold counter-clockwise
           -*twist as f64,
-          *scale as f64,
-          *scale as f64,
+          scale[0] as f64,
+          scale[1] as f64,
         )
       });
       if *center {
@@ -1687,15 +1914,7 @@ pub fn materialize_scad_manifold(
       if cs.is_empty() {
         return Manifold::empty();
       }
-      let polygons = cs.to_polygons();
-      Manifold(unsafe {
-        manifold_revolve(
-          Manifold::alloc(),
-          polygons.ptr(),
-          *segments as i32,
-          *angle as f64,
-        )
-      })
+      revolve(&cs, *angle as f64, *segments)
     }
 
     // --- Color / material / render: pass through ---
@@ -1915,6 +2134,51 @@ pub fn materialize_scad_cross_section(
       })
     }
 
+    ScadNode::Multmatrix { matrix: m, child } => {
+      let cs = materialize_scad_cross_section(child);
+      let m = m.map(|v| v as f64);
+      CrossSection(unsafe {
+        manifold_cross_section_transform(
+          CrossSection::alloc(),
+          cs.ptr(),
+          m[0],
+          m[4], // where x goes
+          m[1],
+          m[5], // where y goes
+          m[3],
+          m[7], // translation
+        )
+      })
+    }
+
+    ScadNode::Resize { x, y, child, .. } => {
+      let cs = materialize_scad_cross_section(child);
+      let mut min = [f64::INFINITY; 2];
+      let mut max = [f64::NEG_INFINITY; 2];
+      for p in cs.outlines().iter().flatten() {
+        for k in 0..2 {
+          min[k] = min[k].min(p[k]);
+          max[k] = max[k].max(p[k]);
+        }
+      }
+      let factor = |new: f32, k: usize| {
+        let size = max[k] - min[k];
+        if new > 0.0 && size > 1e-9 {
+          new as f64 / size
+        } else {
+          1.0
+        }
+      };
+      CrossSection(unsafe {
+        manifold_cross_section_scale(
+          CrossSection::alloc(),
+          cs.ptr(),
+          factor(*x, 0),
+          factor(*y, 1),
+        )
+      })
+    }
+
     ScadNode::Mirror { x, y, child, .. } => {
       let cs = materialize_scad_cross_section(child);
       CrossSection(unsafe {
@@ -2092,18 +2356,22 @@ pub fn node_dimension(node: &crate::scad_export::ScadNode) -> Dimension {
     | ScadNode::Rotate { child, .. }
     | ScadNode::Scale { child, .. }
     | ScadNode::Mirror { child, .. }
+    | ScadNode::Multmatrix { child, .. }
+    | ScadNode::Resize { child, .. }
     | ScadNode::Color { child, .. }
     | ScadNode::Material { child, .. }
     | ScadNode::Render { child, .. }
     | ScadNode::Modifier { child, .. }
     | ScadNode::Hull(child) => node_dimension(child),
 
-    // A boolean is whatever it operates on; an empty one is a solid.
+    // A boolean is whatever it operates on; an empty one is a solid. Operands
+    // that hold nothing say nothing about it.
     ScadNode::Union(children)
     | ScadNode::Difference(children)
     | ScadNode::Intersection(children)
     | ScadNode::Minkowski(children) => children
-      .first()
+      .iter()
+      .find(|child| !is_nothing(child))
       .map(node_dimension)
       .unwrap_or(Dimension::Three),
 
@@ -2113,6 +2381,29 @@ pub fn node_dimension(node: &crate::scad_export::ScadNode) -> Dimension {
     } => node_dimension(native),
 
     _ => Dimension::Three,
+  }
+}
+
+/// Whether a node is only wrappers around no shape at all.
+fn is_nothing(node: &crate::scad_export::ScadNode) -> bool {
+  use crate::scad_export::ScadNode;
+
+  match node {
+    ScadNode::Union(children)
+    | ScadNode::Difference(children)
+    | ScadNode::Intersection(children)
+    | ScadNode::Minkowski(children) => children.iter().all(is_nothing),
+    ScadNode::Translate { child, .. }
+    | ScadNode::Rotate { child, .. }
+    | ScadNode::Scale { child, .. }
+    | ScadNode::Mirror { child, .. }
+    | ScadNode::Multmatrix { child, .. }
+    | ScadNode::Resize { child, .. }
+    | ScadNode::Color { child, .. }
+    | ScadNode::Material { child, .. }
+    | ScadNode::Render { child, .. }
+    | ScadNode::Hull(child) => is_nothing(child),
+    _ => false,
   }
 }
 
@@ -2308,25 +2599,13 @@ fn collect_unsupported(
       collect_unsupported(child, Dimension::Two, found);
     }
 
-    // --- Transforms that only exist for solids ---
-    ScadNode::Multmatrix { child, .. } => {
-      if dim == Dimension::Two {
-        report("multmatrix()", mismatch(dim));
-      }
-      collect_unsupported(child, dim, found);
-    }
-    ScadNode::Resize { child, .. } => {
-      if dim == Dimension::Two {
-        report("resize()", mismatch(dim));
-      }
-      collect_unsupported(child, dim, found);
-    }
-
     // --- Dimension-preserving wrappers ---
     ScadNode::Translate { child, .. }
     | ScadNode::Rotate { child, .. }
     | ScadNode::Scale { child, .. }
     | ScadNode::Mirror { child, .. }
+    | ScadNode::Multmatrix { child, .. }
+    | ScadNode::Resize { child, .. }
     | ScadNode::Color { child, .. }
     | ScadNode::Material { child, .. }
     | ScadNode::Render { child, .. }
@@ -2952,7 +3231,7 @@ mod unsupported_tests {
       center: false,
       twist: 0.0,
       slices: 1,
-      scale: 1.0,
+      scale: [1.0, 1.0],
       child: Box::new(child),
     }
   }
@@ -4028,15 +4307,17 @@ mod manifold_tests {
       .fold((f32::INFINITY, f32::NEG_INFINITY), |(lo, hi), v| {
         (lo.min(v[0]), hi.max(v[0]))
       });
-    // L-shape spans x ∈ [0, 10], sphere spans x ∈ [28, 32],
-    // so the Minkowski sum must span x ∈ [28, 42].
+    // The widest of the sphere's 8 rings sits 11.25° from the equator, as in
+    // OpenSCAD, so the sphere spans x ∈ 30 ± 1.96. The L-shape spans
+    // x ∈ [0, 10], which the Minkowski sum adds on the right.
+    let r = 2.0 * 11.25f32.to_radians().cos();
     assert!(
-      (min_x - 28.0).abs() < 0.01,
-      "min x should be ~28, got {min_x}"
+      (min_x - (30.0 - r)).abs() < 0.01,
+      "min x should be ~28.04, got {min_x}"
     );
     assert!(
-      (max_x - 42.0).abs() < 0.01,
-      "max x should be ~42, got {max_x}"
+      (max_x - (40.0 + r)).abs() < 0.01,
+      "max x should be ~41.96, got {max_x}"
     );
   }
 }
@@ -4058,7 +4339,7 @@ mod cross_section_tests {
       center: false,
       twist: 0.0,
       slices: 0,
-      scale: 1.0,
+      scale: [1.0, 1.0],
       child: Box::new(child),
     }
   }
@@ -4216,7 +4497,7 @@ mod cross_section_tests {
       center: true,
       twist: 0.0,
       slices: 0,
-      scale: 1.0,
+      scale: [1.0, 1.0],
       child: Box::new(square(2.0, 2.0, false)),
     };
     let (min, max) = materialize_scad_manifold(&scad).bounding_box();
@@ -4231,7 +4512,7 @@ mod cross_section_tests {
       center: false,
       twist: 0.0,
       slices: 0,
-      scale: 0.5,
+      scale: [0.5, 0.5],
       child: Box::new(square(10.0, 4.0, false)),
     };
     // Frustum volume = h/3 * (A_bottom + A_top + sqrt(A_bottom * A_top))
@@ -4246,7 +4527,7 @@ mod cross_section_tests {
       center: false,
       twist: 90.0,
       slices: 8,
-      scale: 1.0,
+      scale: [1.0, 1.0],
       child: Box::new(square(2.0, 2.0, false)),
     };
     let (min, max) = materialize_scad_manifold(&scad).bounding_box();
@@ -4457,5 +4738,36 @@ mod cross_section_tests {
     // Cap height is a fraction of the em size, never the whole of it.
     let height = (max[1] - min[1]) as f64;
     assert!((5.0..10.0).contains(&height), "cap height was {height}");
+  }
+
+  #[test]
+  fn a_union_with_nothing_still_cuts_after_it_is_moved() {
+    // The empty operand's infinite bounding box became NaN when moved, and
+    // the subtraction took the union to lie outside the cube.
+    let cylinder = ScadNode::Cylinder {
+      r1: 3.0,
+      r2: 3.0,
+      h: 30.0,
+      segments: 16,
+      center: true,
+    };
+    let union = ScadNode::Union(vec![cylinder, ScadNode::Union(vec![])]);
+    let cube = ScadNode::Cube {
+      w: 20.0,
+      d: 20.0,
+      h: 20.0,
+      center: true,
+    };
+    let cut = ScadNode::Difference(vec![
+      cube,
+      ScadNode::Translate {
+        x: 0.0,
+        y: 0.0,
+        z: 1.0,
+        child: Box::new(union),
+      },
+    ]);
+    let volume = materialize_scad_manifold(&cut).volume();
+    assert!((volume - 7448.94).abs() < 0.1, "{volume}");
   }
 }

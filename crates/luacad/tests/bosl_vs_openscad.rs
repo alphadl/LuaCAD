@@ -857,9 +857,7 @@ fn extruded_2d_shapes_match_bosl2() {
 #[test]
 fn threaded_rods_match_bosl2() {
   // Native meshes go through Manifold: the csgrs booleans garble helical
-  // thread meshes (see todos.md). The volume tolerance is looser than for
-  // the plain shapes because BOSL2 rounds the ISO thread root where the
-  // native profile keeps it flat.
+  // thread meshes (see todos.md).
   check_all_via(
     &[
       (
@@ -884,7 +882,7 @@ fn threaded_rods_match_bosl2() {
       ),
     ],
     true,
-    0.02,
+    0.001,
   );
 }
 
@@ -1020,4 +1018,80 @@ fn chamfer_masks_match_bosl2() {
       "bosl.mask2d_chamfer{edge = 3, angle = 30}:linear_extrude(5)",
     ),
   ]);
+}
+
+#[test]
+fn evaluated_parts_match_bosl2() {
+  // These are BOSL2's own modules run by LuaCAD's OpenSCAD evaluator, so what
+  // is compared is the evaluator and how the arguments are handed over.
+  const PARTS: &[&str] = &[
+    "screw{'M6,20'}",
+    "screw{'M6,20', head = 'socket', drive = 'hex'}",
+    "screw{'M6,20', head = 'flat', drive = 'phillips'}",
+    "screw{'M6,20', head = 'button', drive = 'torx'}",
+    "screw{'M6,20', head = 'hex', atype = 'shaft', anchor = bosl.TOP}",
+    "screw{bosl.screw_info('M6,12', {head = 'pan', drive = 'slot'})}",
+    "screw{'#8-32,1/2', head = 'round'}",
+    "screw_head{'M6', head = 'socket', drive = 'hex'}",
+    "screw_hole{'M6,20', head = 'flat', counterbore = 3}",
+    "screw_hole{'M6,20', thread = true, teardrop = true}",
+    "nut{'M6'}",
+    "nut{'M6', shape = 'square', thickness = 'thin'}",
+    "nut_trap_inline{10, 'M6'}",
+    "nut_trap_side{10, 'M6'}",
+    "shoulder_screw{'iso', d = 10, length = 20}",
+    "threaded_nut{nutwidth = 16, id = 10, h = 8, pitch = 2}",
+    "acme_threaded_rod{d = 12, l = 25, tpi = 10}",
+    "buttress_threaded_rod{d = 10, l = 25, pitch = 2}",
+    "npt_threaded_rod{size = 0.25}",
+    "ball_screw_rod{d = 15, l = 25, pitch = 8, ball_diam = 5, ball_arc = 100}",
+    "thread_helix{d = 10, pitch = 2, thread_depth = 0.75, flank_angle = 15, turns = 2.5}",
+    "phillips_mask{size = '#2'}",
+    "torx_mask{size = 30, l = 10}",
+    "torx_mask2d{size = 30}:linear_extrude(5)",
+    "robertson_mask{size = 2}",
+    "chamfer_edge_mask{l = 10, chamfer = 2}",
+    "chamfer_corner_mask{chamfer = 2}",
+    "rounding_corner_mask{r = 2}",
+    "rounding_hole_mask{r = 10, rounding = 2}",
+    "teardrop_edge_mask{l = 10, r = 2}",
+    "mask2d_roundover{r = 3, inset = 1}:linear_extrude(5)",
+    "mask2d_dovetail{edge = 5, angle = 15}:linear_extrude(5)",
+    "half_of{{1, 1, 0.5}, p = cube{10, 10, 10}}",
+    "partition{60, cutpath = 'dovetail', p = cylinder{h = 20, r = 25}}",
+    "partition_mask{l = 50, w = 20, h = 20, cutsize = 5}",
+    "knuckle_hinge{length = 35, segs = 5, offset = 3, arm_height = 1}",
+    "living_hinge_mask{l = 30, thick = 3, foldangle = 60}",
+    "apply_folding_hinges_and_snaps{thick = 3, foldangle = 54.74, hinges = {{100, {0, 0}, 90}}, p = cube{{100, 100, 3}, center = true}}",
+    "snap_pin{'standard'}",
+    "snap_pin_socket{'standard'}",
+    "joiner{}",
+    "dovetail{'female', width = 15, height = 8, slide = 30, slope = 4}",
+    "hirth{n = 16, id = 10, od = 20, tooth_angle = 60}",
+    "slider{l = 30, base = 10, wall = 4, slop = 0.2}",
+    "rail{l = 100, w = 10, h = 10}",
+    "nema17_stepper{h = 34}",
+    "nema_mount_mask{size = 17, depth = 5, l = 5}",
+    "ball_bearing{'608ZZ'}",
+    "lmXuu_bearing{8}",
+    "cubetruss{extents = 3}",
+    "sparse_cuboid{{30, 20, 10}}",
+    "hex_panel{{50, 30, 5}, strut = 1.5, spacing = 10}",
+    "thinning_wall{h = 50, l = 80, thick = 4}",
+    "pco1881_neck{}",
+    "pco1881_cap{}",
+    "sp_neck{24, 400, 2}",
+    "modular_hose{size = 1/4, type = 'segment'}",
+    "manfrotto_rc2_plate{}",
+    "wiring{{{50, 0, -50}, {50, 50, -50}, {0, 50, -50}}, n = 7, wirediam = 2}",
+    "regular_polyhedron{'dodecahedron', r = 10}",
+  ];
+  let calls: Vec<String> =
+    PARTS.iter().map(|part| format!("bosl.{part}")).collect();
+  let cases: Vec<(&str, &str)> = PARTS
+    .iter()
+    .zip(&calls)
+    .map(|(part, call)| (*part, call.as_str()))
+    .collect();
+  check_all_via(&cases, true, 0.001);
 }

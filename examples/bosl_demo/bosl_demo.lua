@@ -19,7 +19,7 @@ local my_gear = bosl.spur_gear {
 }
 
 -- A NEMA 17 stepper motor model (from nema_steppers.scad, auto-included)
-local _motor = bosl.nema17_stepper { h = 34, shaft = 5 }
+local _motor = bosl.nema17_stepper { h = 34 }
 
 -- BOSL2 constants are also available
 local _up = bosl.UP       -- {0, 0, 1}

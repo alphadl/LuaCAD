@@ -1313,6 +1313,68 @@ fn check_fits(
   Ok(())
 }
 
+/// BOSL2's `spheroid(style = "octa")`, which it rounds corners with.
+///
+/// An octahedron with its faces divided: unlike the rings of OpenSCAD's own
+/// sphere it has a vertex on every axis, so a rounded box keeps its size.
+fn octa_sphere(r: f64, segments: u32) -> ScadNode {
+  let steps = ((segments as f64 / 4.0).round() as usize).max(1);
+  // One vertex at the pole, then four more on every ring to the equator.
+  let around = |ring: usize| 4 * ring.min(2 * steps - ring);
+  let mut points = Vec::new();
+  let mut starts = Vec::new();
+  for ring in 0..=2 * steps {
+    starts.push(points.len());
+    let phi = std::f64::consts::PI * ring as f64 / (2 * steps) as f64;
+    let count = around(ring).max(1);
+    for i in 0..count {
+      let theta = std::f64::consts::TAU * i as f64 / count as f64;
+      points.push(
+        [
+          r * phi.sin() * theta.cos(),
+          r * phi.sin() * theta.sin(),
+          r * phi.cos(),
+        ]
+        .map(|v| v as f32),
+      );
+    }
+  }
+  let at = |ring: usize, i: usize| starts[ring] + i % around(ring).max(1);
+  let mut faces = Vec::new();
+  for ring in 0..steps {
+    // The same triangles above and, the other way round, below the equator.
+    let (above, below) = (2 * steps - ring, 2 * steps - ring - 1);
+    for side in 0..4 {
+      for i in 0..=ring {
+        let (inner, outer) = (side * ring + i, side * (ring + 1) + i);
+        faces.push(vec![
+          at(ring, inner),
+          at(ring + 1, outer + 1),
+          at(ring + 1, outer),
+        ]);
+        faces.push(vec![
+          at(above, inner),
+          at(below, outer),
+          at(below, outer + 1),
+        ]);
+        if i < ring {
+          faces.push(vec![
+            at(ring, inner),
+            at(ring, inner + 1),
+            at(ring + 1, outer + 1),
+          ]);
+          faces.push(vec![
+            at(above, inner),
+            at(below, outer + 1),
+            at(above, inner + 1),
+          ]);
+        }
+      }
+    }
+  }
+  ScadNode::Polyhedron { points, faces }
+}
+
 /// A box with every edge rounded, as the hull of eight corner spheres.
 fn hull_of_rounded_box(size: V3, r: f64, segments: u32) -> ScadNode {
   let inset = [size[0] / 2.0 - r, size[1] / 2.0 - r, size[2] / 2.0 - r];
@@ -1322,10 +1384,7 @@ fn hull_of_rounded_box(size: V3, r: f64, segments: u32) -> ScadNode {
       x: (c[0] * inset[0]) as f32,
       y: (c[1] * inset[1]) as f32,
       z: (c[2] * inset[2]) as f32,
-      child: Box::new(ScadNode::Sphere {
-        r: r as f32,
-        segments,
-      }),
+      child: Box::new(octa_sphere(r, segments)),
     })
     .collect();
   ScadNode::Hull(Box::new(ScadNode::Union(spheres)))
@@ -1378,7 +1437,7 @@ fn edge_mask(
     center: true,
     twist: 0.0,
     slices: 1,
-    scale: 1.0,
+    scale: [1.0, 1.0],
     child: Box::new(crate::bosl::shapes2d::path_node(&profile)),
   };
 
@@ -1488,10 +1547,7 @@ fn corner_mask(
       x: centre[0] as f32,
       y: centre[1] as f32,
       z: centre[2] as f32,
-      child: Box::new(ScadNode::Sphere {
-        r: r as f32,
-        segments,
-      }),
+      child: Box::new(octa_sphere(r, segments)),
     }
   };
 
@@ -1777,7 +1833,7 @@ fn build_fillet(args: &Args) -> LuaResult<Option<ScadNode>> {
       center: true,
       twist: 0.0,
       slices: 1,
-      scale: 1.0,
+      scale: [1.0, 1.0],
       child: Box::new(crate::bosl::shapes2d::path_node(&bottom)),
     }
   } else {
@@ -1868,7 +1924,7 @@ fn build_text3d(args: &Args) -> LuaResult<Option<ScadNode>> {
     center: true,
     twist: 0.0,
     slices: 1,
-    scale: 1.0,
+    scale: [1.0, 1.0],
     child: Box::new(ScadNode::Text {
       text,
       size: size as f32,
@@ -2033,7 +2089,7 @@ fn build_path_text(args: &Args) -> LuaResult<Option<ScadNode>> {
       center: false,
       twist: 0.0,
       slices: 1,
-      scale: 1.0,
+      scale: [1.0, 1.0],
       child: Box::new(ScadNode::Translate {
         x: 0.0,
         y: vadjustment as f32,
@@ -2384,6 +2440,22 @@ mod tests {
   fn a_wedge_is_half_its_bounding_box() {
     let n = build("wedge", "return { {30, 30, 20} }");
     assert!((volume(&n) - 30.0 * 30.0 * 20.0 / 2.0).abs() < 1e-3);
+  }
+
+  #[test]
+  fn a_rounded_box_keeps_its_size() {
+    for segments in [4, 8, 12, 32] {
+      let ball = octa_sphere(2.0, segments);
+      let ball = crate::export::materialize_scad_manifold(&ball);
+      assert!(ball.volume() > 0.0, "{segments} segments");
+      let hull = hull_of_rounded_box([30.0, 20.0, 10.0], 2.0, segments);
+      let hull = crate::export::materialize_scad_manifold(&hull);
+      let (lo, hi) = hull.bounding_box();
+      for (axis, half) in [15.0, 10.0, 5.0].into_iter().enumerate() {
+        assert!((hi[axis] - half).abs() < 1e-4, "{segments}: {hi:?}");
+        assert!((lo[axis] + half).abs() < 1e-4, "{segments}: {lo:?}");
+      }
+    }
   }
 
   #[test]

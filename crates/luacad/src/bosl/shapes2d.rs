@@ -1463,14 +1463,14 @@ fn shell2d(lua: &mlua::Lua, args: &Args) -> LuaResult<mlua::Value> {
 /// Register the 2D operators, which the generic shim cannot express because
 /// they take a shape rather than only numbers.
 pub fn register(lua: &mlua::Lua, bosl: &mlua::Table) -> LuaResult<()> {
-  crate::bosl::threading::register_shape(
+  crate::bosl::value::register_shape(
     lua,
     bosl,
     "round2d",
     &["r", "or", "ir", "p"],
     round2d,
   )?;
-  crate::bosl::threading::register_shape(
+  crate::bosl::value::register_shape(
     lua,
     bosl,
     "shell2d",
