@@ -1421,8 +1421,10 @@ fn polyhedron_manifold(points: &[[f32; 3]], faces: &[Vec<usize>]) -> Manifold {
   let reach = verts.iter().fold(0.0f32, |a, v| a.max(v.abs()));
   let (remap, mut welded) = weld(points, (reach * 5e-7).max(2e-6));
   let mut tris: Vec<u32> = tris
-    .chunks_exact(3)
-    .map(|t| [0, 1, 2].map(|k| remap[t[k] as usize]))
+    .as_chunks::<3>()
+    .0
+    .iter()
+    .map(|t| t.map(|i| remap[i as usize]))
     .filter(|[a, b, c]| a != b && b != c && a != c)
     .flatten()
     .collect();

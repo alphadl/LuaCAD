@@ -1306,7 +1306,7 @@ fn depth_layers(vertices: &[[f32; 3]]) -> u32 {
     }
     // Off the middle of the cells, where modelled edges like to be.
     let ray = |k: usize, i: usize| {
-      let off = if k == u { 0.4142 } else { 0.5772 };
+      let off = if k == u { 0.414 } else { 0.577 };
       min[k] as f64 + (i as f64 + off) * step(k)
     };
     let cells = |k: usize, a: f64, b: f64| {
